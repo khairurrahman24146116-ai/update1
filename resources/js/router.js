@@ -19,6 +19,7 @@ import BendaharaSpp from './Pages/Bendahara/Spp.vue'
 import BendaharaPayments from './Pages/Bendahara/Payments.vue'
 import BendaharaReports from './Pages/Bendahara/Reports.vue'
 import BendaharaPreview from './Pages/Bendahara/Preview.vue'
+import GlassFoundationPreview from './Pages/Dev/GlassFoundationPreview.vue'
 import WaliMuridDashboard from './Pages/WaliMurid/Dashboard.vue'
 import OperatorAkun from './Pages/Operator/Akun.vue'
 import PendingAccess from './Pages/PendingAccess.vue'
@@ -177,6 +178,7 @@ const routes = [
     { path: '/app/wali-murid/akhlak', component: WaliAkhlak, meta: { requiresAuth: true, role: 'wali_murid', permissions: ['welfare.view'] } },
     { path: '/app/wali-murid/surat', component: WaliSurat, meta: { requiresAuth: true, role: 'wali_murid' } },
     { path: '/app/wali-murid/pertemuan', component: WaliPertemuan, meta: { requiresAuth: true, role: 'wali_murid' } },
+    ...(import.meta.env.DEV ? [{ path: '/app/dev/glass-preview', component: GlassFoundationPreview, meta: { requiresAuth: true } }] : []),
 ]
 
 const router = createRouter({

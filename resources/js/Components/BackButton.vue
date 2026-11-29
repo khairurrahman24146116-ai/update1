@@ -1,6 +1,7 @@
 <template>
-<button @click="go" class="inline-flex items-center gap-1.5 px-4 py-1.5 bg-surface-container-lowest border border-outline-variant rounded-full text-xs font-semibold text-on-surface shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-[transform,box-shadow]">
-<span class="material-symbols-outlined text-[16px]">arrow_back</span> {{ label }}
+<button type="button" class="back-btn" @click="go">
+  <span class="material-symbols-outlined back-btn__icon" aria-hidden="true">arrow_back</span>
+  <span>{{ label }}</span>
 </button>
 </template>
 <script setup>
@@ -20,4 +21,48 @@ function go(){
   else router.push(resolveFallback())
 }
 </script>
+
+<style scoped>
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-line, var(--color-outline-variant));
+  background: var(--glass, var(--color-surface-container-lowest));
+  color: var(--color-on-surface);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  backdrop-filter: blur(var(--glass-blur, 12px)) saturate(1.1);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 12px)) saturate(1.1);
+  box-shadow: inset 0 1px 0 var(--glass-edge, rgba(255,255,255,.45));
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+}
+.back-btn:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+.back-btn:focus-visible {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+.back-btn__icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+</style>
 

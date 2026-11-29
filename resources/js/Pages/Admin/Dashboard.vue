@@ -1,60 +1,98 @@
 <template>
 <AppShell title="Dashboard Admin">
-  <div class="relative w-full md:max-w-md">
-    <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px] pointer-events-none">search</span>
-    <input v-model="query" type="search" placeholder="Cari modul manajemen..." class="input pl-11" />
-  </div>
-  <div class="flex items-center gap-2 flex-wrap">
-    <router-link to="/app/admin/settings" class="btn btn--primary btn--sm">
-      <span class="material-symbols-outlined !w-4 !h-4">settings</span> Pengaturan
+  <template #topbar-search>
+    <label class="dashboard-search glass" aria-label="Cari modul manajemen">
+      <span class="material-symbols-outlined dashboard-search__icon" aria-hidden="true">search</span>
+      <input v-model="query" type="search" placeholder="Cari modul manajemen..." class="dashboard-search__input" />
+    </label>
+  </template>
+
+  <template #page-actions>
+    <router-link to="/app/admin/settings" class="portal-btn portal-btn--primary">
+      <span class="material-symbols-outlined !w-4 !h-4" aria-hidden="true">settings</span>
+      Pengaturan
     </router-link>
-  </div>
+  </template>
 
-  <div class="relative bg-white p-6 md:p-8 rounded-xl border border-outline-variant shadow-card flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4 overflow-hidden">
-    <div class="absolute -right-8 -top-8 w-44 h-44 opacity-5 pointer-events-none text-primary"><span class="material-symbols-outlined !w-[170px] !h-[170px] text-[170px] select-none">dashboard</span></div>
-    <div class="space-y-2 max-w-3xl relative z-10">
-      <p class="font-body-sm text-body-sm text-on-surface-variant">Ringkasan data sistem yang diambil langsung dari basis data sekolah.</p>
-    </div>
-    <router-link to="/app/admin/settings" class="btn btn--primary relative z-10">Buka Pengaturan</router-link>
-  </div>
-
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-    <div v-for="s in stats" :key="s.label" class="bg-white p-5 rounded-xl border border-outline-variant shadow-sm">
-      <div class="text-label-sm text-label-sm text-on-surface-variant" style="font-variant-numeric: tabular-nums">{{ s.code }}</div>
-      <div class="text-2xl font-black mt-1" style="font-variant-numeric: tabular-nums">{{ s.value }}</div>
-      <div class="text-xs font-bold">{{ s.label }}</div>
-      <div class="text-xs text-on-surface-variant">{{ s.desc }}</div>
-    </div>
-  </div>
-
-  <div>
-    <h2 class="font-headline-md text-headline-md text-on-surface mb-3 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">folder_special</span> Kelola Data Manajemen</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <router-link v-for="m in filteredManajemen" :key="m.to" :to="m.to" class="bg-white p-5 rounded-xl border border-outline-variant shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-[transform,box-shadow] group">
-        <span class="w-10 h-10 rounded-full flex items-center justify-center border border-outline-variant" :class="m.bg"><span class="material-symbols-outlined !w-5 !h-5 text-primary">{{ m.icon }}</span></span>
-        <div class="font-bold text-sm mt-3">{{ m.label }}</div>
-        <div class="text-xs text-on-surface-variant mt-1">{{ m.desc }}</div>
-        <div class="text-xs font-bold text-primary mt-3 group-hover:underline">Kelola →</div>
+  <section class="hero-card glass--strong">
+    <div class="hero-copy">
+      <p class="hero-eyebrow">Ringkasan sistem</p>
+      <h2 class="hero-greeting">Halo, {{ displayName }}! <span aria-hidden="true">👋</span></h2>
+      <p class="hero-desc">Ringkasan data sistem yang diambil langsung dari basis data sekolah.</p>
+      <router-link to="/app/admin/settings" class="portal-btn portal-btn--primary hero-cta">
+        Buka Pengaturan
+        <span class="material-symbols-outlined !w-4 !h-4" aria-hidden="true">arrow_forward</span>
       </router-link>
     </div>
+    <div class="hero-art" aria-hidden="true">
+      <svg viewBox="0 0 360 240" fill="none" xmlns="http://www.w3.org/2000/svg" class="hero-art__svg">
+        <defs>
+          <linearGradient id="hg1" x1="40" y1="20" x2="320" y2="220" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--color-primary)" stop-opacity="0.28"/>
+            <stop offset="1" stop-color="var(--color-primary)" stop-opacity="0.04"/>
+          </linearGradient>
+          <linearGradient id="hg2" x1="120" y1="40" x2="280" y2="220" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--color-on-primary)" stop-opacity="0.55"/>
+            <stop offset="1" stop-color="var(--color-primary-container)" stop-opacity="0.15"/>
+          </linearGradient>
+        </defs>
+        <ellipse cx="220" cy="190" rx="150" ry="44" fill="url(#hg1)"/>
+        <path d="M70 170C110 120 150 195 190 145C230 95 270 160 320 110" stroke="var(--color-primary)" stroke-opacity="0.25" stroke-width="28" stroke-linecap="round"/>
+        <path d="M70 170C110 120 150 195 190 145C230 95 270 160 320 110" stroke="url(#hg2)" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="268" cy="72" r="34" fill="var(--color-on-primary)" fill-opacity="0.28" stroke="var(--color-on-primary)" stroke-opacity="0.45"/>
+        <circle cx="92" cy="92" r="20" fill="var(--color-primary-container)" fill-opacity="0.35" stroke="var(--color-on-primary)" stroke-opacity="0.35"/>
+        <circle cx="304" cy="148" r="14" fill="var(--color-on-primary)" fill-opacity="0.22"/>
+      </svg>
+    </div>
+  </section>
+
+  <div class="stats-grid">
+    <article v-for="s in stats" :key="s.label" class="stat-card glass">
+      <div class="stat-icon" :class="statIconClass(s.label)">
+        <span class="material-symbols-outlined" aria-hidden="true">{{ statIcon(s.label) }}</span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-value" style="font-variant-numeric: tabular-nums">{{ s.value }}</div>
+        <div class="stat-label">{{ s.label }}</div>
+        <div class="stat-desc">{{ s.desc }}</div>
+      </div>
+    </article>
   </div>
 
-  <div>
-    <h2 class="font-headline-md text-headline-md text-on-surface mb-3 flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">public</span> Pengaturan & Konten Publik</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <router-link v-for="m in filteredKonten" :key="m.to" :to="m.to" class="bg-white p-5 rounded-xl border border-outline-variant shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-[transform,box-shadow] group">
-        <span class="w-10 h-10 rounded-full flex items-center justify-center border border-outline-variant" :class="m.bg"><span class="material-symbols-outlined !w-5 !h-5 text-primary">{{ m.icon }}</span></span>
-        <div class="font-bold text-sm mt-3">{{ m.label }}</div>
-        <div class="text-xs text-on-surface-variant mt-1">{{ m.desc }}</div>
-        <div class="text-xs font-bold text-primary mt-3 group-hover:underline">Buka →</div>
+  <section class="dashboard-section">
+    <h2 class="section-title"><span class="material-symbols-outlined section-title__icon" aria-hidden="true">folder_special</span> Kelola Data Manajemen</h2>
+    <div class="module-grid">
+      <router-link v-for="m in filteredManajemen" :key="m.to" :to="m.to" class="module-card glass">
+        <span class="module-card__icon"><span class="material-symbols-outlined" aria-hidden="true">{{ m.icon }}</span></span>
+        <div class="module-card__title">{{ m.label }}</div>
+        <div class="module-card__desc">{{ m.desc }}</div>
+        <div class="module-card__cta">Kelola <span class="material-symbols-outlined !w-4 !h-4" aria-hidden="true">arrow_forward</span></div>
       </router-link>
     </div>
-  </div>
+  </section>
 
-  <div class="bg-white border border-outline-variant rounded-xl p-4 shadow-md flex flex-col sm:flex-row items-center justify-between gap-4">
-    <div class="flex items-center gap-3"><span class="w-10 h-10 rounded-full bg-primary-fixed border border-outline-variant flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-primary">lock</span></span><div><span class="font-bold block text-sm">Akses Admin</span><span class="text-xs text-on-surface-variant">Modul terlindungi oleh peran admin</span></div></div>
-    <router-link to="/app/admin/settings" class="btn btn--primary">Buka Pengaturan Sistem</router-link>
-  </div>
+  <section class="dashboard-section">
+    <h2 class="section-title"><span class="material-symbols-outlined section-title__icon" aria-hidden="true">public</span> Pengaturan & Konten Publik</h2>
+    <div class="module-grid">
+      <router-link v-for="m in filteredKonten" :key="m.to" :to="m.to" class="module-card glass">
+        <span class="module-card__icon"><span class="material-symbols-outlined" aria-hidden="true">{{ m.icon }}</span></span>
+        <div class="module-card__title">{{ m.label }}</div>
+        <div class="module-card__desc">{{ m.desc }}</div>
+        <div class="module-card__cta">Buka <span class="material-symbols-outlined !w-4 !h-4" aria-hidden="true">arrow_forward</span></div>
+      </router-link>
+    </div>
+  </section>
+
+  <section class="access-card glass">
+    <div class="access-card__info">
+      <span class="access-card__icon"><span class="material-symbols-outlined" aria-hidden="true">lock</span></span>
+      <div>
+        <span class="access-card__title">Akses Admin</span>
+        <span class="access-card__desc">Modul terlindungi oleh peran admin</span>
+      </div>
+    </div>
+    <router-link to="/app/admin/settings" class="portal-btn portal-btn--primary">Buka Pengaturan Sistem</router-link>
+  </section>
 </AppShell>
 </template>
 <script setup>
@@ -64,12 +102,20 @@ import { useAuth } from '../../composables/useAuth.js'
 import { canAccessAdminModule } from '../../permissions.js'
 const { user, can } = useAuth()
 const query = ref('')
+const displayName = computed(() => user.value?.name || 'Admin')
 const stats = ref([
   { code:'SANTRI TERDAFTAR', value:'—', label:'Santri', desc:'Terdaftar di SIA' },
   { code:'GURU AKTIF', value:'—', label:'Guru', desc:'Asatidz & Tendik' },
   { code:'AKUN PORTAL', value:'—', label:'Akun Portal', desc:'Semua peran aktif' },
   { code:'JADWAL MAPEL', value:'—', label:'Jadwal Mapel', desc:'Pertemuan terjadwal' },
 ])
+
+function statIcon(label) {
+  return { Santri: 'school', Guru: 'person', 'Akun Portal': 'group', 'Jadwal Mapel': 'calendar_month' }[label] || 'insights'
+}
+function statIconClass(label) {
+  return label === 'SPP' || label === 'Pemasukan' ? 'stat-icon--gold' : 'stat-icon--green'
+}
 
 onMounted(async () => {
   if (can('students.view')) {
@@ -125,3 +171,61 @@ function filterModules(list) {
     .filter((m) => !q || m.label.toLowerCase().includes(q) || m.desc.toLowerCase().includes(q))
 }
 </script>
+
+<style scoped>
+.dashboard-search { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px; border-radius: var(--r-pill); max-width: 100%; }
+.dashboard-search__icon { font-size: 20px; color: var(--color-on-surface-variant); }
+.dashboard-search__input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--color-on-surface); font: inherit; font-size: 0.875rem; outline: none; }
+.dashboard-search__input::placeholder { color: var(--color-on-surface-variant); }
+.portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 700; text-decoration: none; border: 1px solid transparent; transition: transform 180ms ease, box-shadow 180ms ease; }
+.portal-btn:hover { transform: translateY(-1px); }
+.portal-btn--primary { background: linear-gradient(135deg, var(--color-primary-hover), var(--color-primary)); color: var(--color-on-primary); box-shadow: 0 10px 24px rgba(14,154,71,.22); }
+
+.hero-card { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,360px); gap: 24px; padding: 28px; border-radius: 28px; overflow: hidden; align-items: center; }
+.hero-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--color-primary); margin: 0 0 8px; }
+.hero-greeting { margin: 0; font-size: clamp(30px,4vw,44px); line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--color-on-surface); }
+.hero-desc { margin: 12px 0 0; max-width: 42rem; color: var(--color-on-surface-variant); font-size: 0.95rem; line-height: 1.6; }
+.hero-cta { margin-top: 20px; }
+.hero-art { min-height: 180px; display: flex; align-items: center; justify-content: center; }
+.hero-art__svg { width: 100%; max-width: 360px; height: auto; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+.stat-card { padding: 20px; border-radius: 24px; display: flex; gap: 14px; align-items: flex-start; }
+.stat-icon { width: 56px; height: 56px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.stat-icon .material-symbols-outlined { font-size: 26px; width: 26px; height: 26px; }
+.stat-icon--green { background: linear-gradient(145deg, rgba(143,217,139,.35), rgba(14,154,71,.12)); color: var(--color-primary); }
+.stat-icon--gold { background: linear-gradient(145deg, rgba(253,182,43,.28), rgba(253,182,43,.10)); color: var(--color-secondary); }
+.stat-body { min-width: 0; }
+.stat-value { font-size: 1.75rem; line-height: 1.1; font-weight: 800; color: var(--color-on-surface); }
+.stat-label { margin-top: 4px; font-size: 0.875rem; font-weight: 700; color: var(--color-on-surface); }
+.stat-desc { margin-top: 2px; font-size: 0.75rem; color: var(--color-on-surface-variant); }
+
+.dashboard-section { display: flex; flex-direction: column; gap: 14px; }
+.section-title { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 1.2rem; font-weight: 800; color: var(--color-on-surface); }
+.section-title__icon { color: var(--color-primary); font-size: 20px; }
+.module-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+.module-card { padding: 20px; border-radius: 24px; text-decoration: none; color: inherit; display: flex; flex-direction: column; transition: transform 180ms ease, border-color 180ms ease; }
+.module-card:hover { transform: translateY(-2px); border-color: var(--color-primary); }
+.module-card__icon { width: 48px; height: 48px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--color-primary-container); color: var(--color-primary); }
+.module-card__title { margin-top: 14px; font-size: 0.95rem; font-weight: 700; color: var(--color-on-surface); }
+.module-card__desc { margin-top: 4px; font-size: 0.78rem; line-height: 1.5; color: var(--color-on-surface-variant); }
+.module-card__cta { margin-top: 14px; display: inline-flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 700; color: var(--color-primary); }
+
+.access-card { padding: 20px 24px; border-radius: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.access-card__info { display: flex; align-items: center; gap: 14px; }
+.access-card__icon { width: 44px; height: 44px; border-radius: 14px; display: inline-flex; align-items: center; justify-content: center; background: var(--color-primary-container); color: var(--color-primary); flex-shrink: 0; }
+.access-card__title { display: block; font-size: 0.9rem; font-weight: 700; color: var(--color-on-surface); }
+.access-card__desc { display: block; font-size: 0.78rem; color: var(--color-on-surface-variant); }
+
+@media (max-width: 1100px) {
+  .stats-grid, .module-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .hero-card { grid-template-columns: 1fr; }
+  .hero-art { display: none; }
+}
+@media (max-width: 680px) {
+  .stats-grid, .module-grid { grid-template-columns: 1fr; }
+  .hero-card { padding: 22px; }
+  .access-card { flex-direction: column; align-items: stretch; }
+  .access-card .portal-btn { width: 100%; }
+}
+</style>
