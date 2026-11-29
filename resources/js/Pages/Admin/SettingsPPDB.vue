@@ -22,9 +22,12 @@
 
   <div v-if="loading" class="text-center py-6 text-sm text-on-surface-variant">Memuat...</div>
   <div v-else class="space-y-2">
-    <div v-for="w in waves" :key="w.id" class="p-3 bg-surface-container-lowest border border-outline-variant rounded-xl flex items-center justify-between gap-2">
-      <div><div class="font-bold text-sm">{{ w.name }}</div><div class="text-xs text-on-surface-variant">{{ (w.start_date||'').slice(0,10) }} — {{ (w.end_date||'').slice(0,10) }} · {{ w.status }} · {{ w.is_public?'public':'private' }}</div></div>
-      <div class="flex gap-1"><button @click="selectedWave=w.id;loadRegs()" class="btn btn--ghost btn--sm">Pendaftar</button><button @click="openEdit(w)" class="btn btn--ghost btn--sm">Edit</button><button @click="remove(w)" class="btn btn--destructive btn--sm">Hapus</button></div>
+        <div v-for="w in waves" :key="w.id" class="p-3 sm:p-4 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="font-bold text-sm ppdb-break">{{ w.name }}</div>
+        <div class="text-xs text-on-surface-variant ppdb-break mt-1">{{ (w.start_date||'').slice(0,10) }} ? {{ (w.end_date||'').slice(0,10) }} ? {{ w.status }} ? {{ w.is_public?'public':'private' }}</div>
+      </div>
+      <div class="flex flex-wrap gap-2 sm:gap-1 sm:shrink-0"><button @click="selectedWave=w.id;loadRegs()" class="btn btn--ghost btn--sm">Pendaftar</button><button @click="openEdit(w)" class="btn btn--ghost btn--sm">Edit</button><button @click="remove(w)" class="btn btn--destructive btn--sm">Hapus</button></div>
     </div>
     <div v-if="!waves.length" class="text-center py-6 text-sm text-on-surface-variant">Belum ada gelombang.</div>
   </div>
@@ -33,16 +36,22 @@
     <div v-if="selectedWave" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
       <h3 class="font-bold text-sm">Pendaftar — Gelombang #{{ selectedWave }}</h3>
       <div class="flex flex-wrap gap-2">
-        <input v-model="regSearch" @input="onRegSearch" placeholder="Cari nama/NISN" class="input max-w-xs" />
-        <select v-model="regStatus" @change="loadRegs" class="input"><option value="">Semua status</option><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
-        <select v-model="regJenjang" @change="loadRegs" class="input"><option value="">Semua jalur</option><option value="lanjut">Jenjang Lanjut</option><option value="sma">Pendaftaran SMA</option><option value="smp">Pendaftaran SMP</option><option value="salafiyah">Salafiyah Santri Putri</option></select>
+        <input v-model="regSearch" @input="onRegSearch" placeholder="Cari nama/NISN" class="input sm:max-w-xs" />
+        <select v-model="regStatus" @change="loadRegs" class="input sm:max-w-[180px]"><option value="">Semua status</option><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
+        <select v-model="regJenjang" @change="loadRegs" class="input sm:max-w-[220px]"><option value="">Semua jalur</option><option value="lanjut">Jenjang Lanjut</option><option value="sma">Pendaftaran SMA</option><option value="smp">Pendaftaran SMP</option><option value="salafiyah">Salafiyah Santri Putri</option></select>
         <button @click="downloadRecapPdf" class="btn btn--primary btn--sm">Rekap PDF</button>
       </div>
       <div class="space-y-1">
-        <div v-for="r in regs" :key="r.id" class="p-2 bg-surface-container-low border border-outline-variant rounded-xl flex items-center justify-between gap-2">
-          <div class="min-w-0"><div class="font-bold text-xs truncate">{{ r.registration_number || ('#'+r.id) }} — {{ r.name }} <span class="text-on-surface-variant">({{ r.nisn||'-' }})</span></div><div class="text-xs text-on-surface-variant truncate">{{ jenjangLabel(r.jenjang) }} · {{ r.phone||'-' }}</div></div>
-          <div class="flex items-center gap-1 shrink-0"><button @click="downloadRegistrationPdf(r)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold bg-surface-container-lowest text-on-surface">PDF</button><button @click="openDetail(r)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold bg-surface-container-lowest text-on-surface">Detail</button>
-            <select :value="r.status" @change="e=>updateStatus(r,e.target.value)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold"><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select></div>
+                <div v-for="r in regs" :key="r.id" class="ppdb-reg-row p-3 sm:p-2 bg-surface-container-low border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="font-bold text-sm sm:text-xs ppdb-break">{{ r.name }} <span class="text-on-surface-variant font-medium">({{ r.nisn||'-' }})</span></div>
+            <div class="text-xs text-on-surface-variant ppdb-break mt-1"><span class="ppdb-reg-num">{{ r.registration_number || ('#'+r.id) }}</span><span aria-hidden="true"> ? </span>{{ jenjangLabel(r.jenjang) }} ? {{ r.phone||'-' }}</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-1 sm:shrink-0">
+            <button @click="downloadRegistrationPdf(r)" class="ppdb-action-btn">PDF</button>
+            <button @click="openDetail(r)" class="ppdb-action-btn">Detail</button>
+            <select :value="r.status" @change="e=>updateStatus(r,e.target.value)" class="ppdb-status-select"><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
+          </div>
         </div>
         <div v-if="!regs.length" class="text-center py-4 text-xs text-on-surface-variant">Belum ada pendaftar.</div>
       </div>
@@ -423,6 +432,18 @@ const ESelect = defineComponent({
 .fbtn-ghost { background: transparent; color: var(--color-on-surface-variant); border-color: var(--color-outline-variant); }
 .fbtn-ghost:hover { background: var(--color-surface-container-high); color: var(--color-on-surface); }
 .fbtn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.ppdb-break { overflow-wrap: anywhere; word-break: break-word; }
+.ppdb-reg-num { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; vertical-align: bottom; }
+.ppdb-action-btn { min-height: 36px; padding: 0 10px; border: 1px solid var(--color-outline-variant); border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--color-surface-container-lowest); color: var(--color-on-surface); white-space: nowrap; }
+.ppdb-status-select { min-height: 36px; padding: 0 10px; border: 1px solid var(--color-outline-variant); border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--color-surface-container-lowest); color: var(--color-on-surface); flex: 1 1 120px; min-width: 120px; max-width: 100%; }
+@media (max-width: 680px) {
+  .form-section { padding: 16px; }
+  .modal-header, .modal-footer { padding: 16px !important; }
+  .modal-body { padding: 16px !important; }
+  .ppdb-status-select { flex-basis: 140px; }
+}
+
 @media (max-width: 640px) { .fbtn { width: 100%; } .profile-card { flex-direction: column; } }
 
 .modal-fade-enter-active,.modal-fade-leave-active{ transition: opacity .2s ease; }

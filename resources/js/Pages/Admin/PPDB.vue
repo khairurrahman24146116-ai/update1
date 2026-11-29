@@ -44,9 +44,14 @@
           <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-sm">Pendaftar Hari Ini</h3><button @click="loadToday" class="text-xs font-semibold text-primary">Muat ulang</button></div>
           <div v-if="todayRows.length === 0" class="text-sm text-on-surface-variant">Belum ada pendaftar hari ini.</div>
           <div v-else class="space-y-1">
-            <div v-for="r in todayRows" :key="r.id" class="p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex items-center justify-between gap-2">
-              <div class="min-w-0"><div class="font-bold text-xs truncate">{{ r.registration_number || ('#'+r.id) }} — {{ r.name }}</div><div class="text-xs text-on-surface-variant">{{ jenjangLabel(r.jenjang) }} · {{ statusLabel(r.status) }} · {{ fmtDateTime(r.created_at) }}</div></div>
-              <button @click="openDetail(r)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold bg-surface-container-lowest">Detail</button>
+                        <div v-for="r in todayRows" :key="r.id" class="ppdb-row p-3 sm:p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
+              <div class="ppdb-row__text min-w-0 flex-1">
+                <div class="ppdb-row__name font-bold text-sm sm:text-xs">{{ r.name }}</div>
+                <div class="ppdb-row__meta text-xs text-on-surface-variant mt-1"><span class="ppdb-row__reg">{{ r.registration_number || ('#'+r.id) }}</span><span aria-hidden="true"> ? </span>{{ jenjangLabel(r.jenjang) }} ? {{ statusLabel(r.status) }} ? {{ fmtDateTime(r.created_at) }}</div>
+              </div>
+              <div class="ppdb-row__actions flex flex-wrap items-center gap-2 sm:gap-1 sm:shrink-0">
+                <button @click="openDetail(r)" class="ppdb-action-btn">Detail</button>
+              </div>
             </div>
           </div>
         </div>
@@ -72,12 +77,18 @@
           <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-sm">Daftar Pendaftar <span class="text-on-surface-variant font-normal">({{ rows.length }} ditampilkan)</span></h3></div>
           <div v-if="rows.length === 0" class="text-sm text-on-surface-variant">Tidak ada pendaftar pada filter ini.</div>
           <div v-else class="space-y-1">
-            <div v-for="r in rows" :key="r.id" class="p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-wrap items-center justify-between gap-2">
-              <div class="min-w-0 flex-1"><div class="font-bold text-xs truncate">{{ r.registration_number || ('#'+r.id) }} — {{ r.name }} <span class="text-on-surface-variant">({{ r.nisn || '-' }})</span></div><div class="text-xs text-on-surface-variant truncate">{{ fmtDate(r.created_at) }} · {{ jenjangLabel(r.jenjang) }} · {{ r.gender || '-' }} · {{ statusLabel(r.status) }}</div></div>
-              <div class="flex items-center gap-1 shrink-0 flex-wrap">
-                <button @click="downloadRegistrationPdf(r)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold bg-surface-container-lowest">PDF</button>
-                <button @click="openDetail(r)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold bg-surface-container-lowest">Detail</button>
-                <select :value="r.status" @change="e => updateStatus(r, e.target.value)" class="px-2 py-1 border border-outline-variant rounded-md text-xs font-bold"><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
+            <div v-for="r in rows" :key="r.id" class="ppdb-row p-3 sm:p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
+              <div class="ppdb-row__text min-w-0 flex-1">
+                <div class="ppdb-row__name font-bold text-sm sm:text-xs">{{ r.name }} <span class="text-on-surface-variant font-medium">({{ r.nisn || '-' }})</span></div>
+                <div class="ppdb-row__meta text-xs text-on-surface-variant mt-1">
+                  <span class="ppdb-row__reg">{{ r.registration_number || ('#'+r.id) }}</span>
+                  <span aria-hidden="true"> ? </span>{{ fmtDate(r.created_at) }} ? {{ jenjangLabel(r.jenjang) }} ? {{ r.gender || '-' }} ? {{ statusLabel(r.status) }}
+                </div>
+              </div>
+              <div class="ppdb-row__actions flex flex-wrap items-center gap-2 sm:gap-1 sm:shrink-0">
+                <button @click="downloadRegistrationPdf(r)" class="ppdb-action-btn">PDF</button>
+                <button @click="openDetail(r)" class="ppdb-action-btn">Detail</button>
+                <select :value="r.status" @change="e => updateStatus(r, e.target.value)" class="ppdb-status-select"><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
               </div>
             </div>
           </div>
@@ -93,9 +104,12 @@
         <div v-for="group in historyGroups" :key="group.date" class="bg-surface-container-low border border-outline-variant rounded-2xl p-4">
           <div class="flex items-center justify-between gap-2 mb-2"><h3 class="font-bold text-sm">{{ group.label }}</h3><span class="text-xs font-semibold text-primary">{{ group.items.length }} pendaftar</span></div>
           <div class="space-y-1">
-            <div v-for="r in group.items" :key="r.id" class="p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex items-center justify-between gap-2">
-              <div class="min-w-0"><div class="font-bold text-xs truncate">{{ r.registration_number || ('#'+r.id) }} — {{ r.name }}</div><div class="text-xs text-on-surface-variant">{{ jenjangLabel(r.jenjang) }} · {{ statusLabel(r.status) }}</div></div>
-              <span class="text-xs text-on-surface-variant shrink-0">{{ fmtTime(r.created_at) }}</span>
+            <div v-for="r in group.items" :key="r.id" class="ppdb-row p-3 sm:p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
+              <div class="ppdb-row__text min-w-0 flex-1">
+                <div class="ppdb-row__name font-bold text-sm sm:text-xs">{{ r.name }}</div>
+                <div class="ppdb-row__meta text-xs text-on-surface-variant mt-1"><span class="ppdb-row__reg">{{ r.registration_number || ('#'+r.id) }}</span><span aria-hidden="true"> ? </span>{{ jenjangLabel(r.jenjang) }} ? {{ statusLabel(r.status) }}</div>
+              </div>
+              <span class="text-xs text-on-surface-variant sm:shrink-0">{{ fmtTime(r.created_at) }}</span>
             </div>
           </div>
         </div>
@@ -294,8 +308,19 @@ onMounted(loadAll)
 </script>
 
 <style scoped>
-.input { width: 100%; padding: 8px 10px; border: 1px solid var(--color-outline-variant); border-radius: 10px; background: var(--color-surface-container-lowest); color: var(--color-on-surface); font-size: 12px; }
-.btn { padding: 8px 12px; border: 1px solid var(--color-outline-variant); border-radius: 10px; background: var(--color-surface-container-lowest); color: var(--color-on-surface); font-size: 12px; font-weight: 700; }
-.btn--sm { padding: 6px 10px; font-size: 11px; }
+.input { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-outline-variant); border-radius: 10px; background: var(--color-surface-container-lowest); color: var(--color-on-surface); font-size: 14px; }
+.btn { min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-outline-variant); border-radius: 10px; background: var(--color-surface-container-lowest); color: var(--color-on-surface); font-size: 12px; font-weight: 700; }
+.btn--sm { min-height: 40px; padding: 6px 10px; font-size: 11px; }
 .btn--primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.ppdb-row__text { min-width: 0; flex: 1 1 0%; }
+.ppdb-row__name { overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+.ppdb-row__meta { overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; color: var(--color-on-surface-variant); }
+.ppdb-row__reg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: inline-block; vertical-align: bottom; }
+.ppdb-row__actions { min-width: 0; }
+.ppdb-action-btn { min-height: 36px; padding: 0 10px; border: 1px solid var(--color-outline-variant); border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--color-surface-container-lowest); color: var(--color-on-surface); white-space: nowrap; }
+.ppdb-status-select { min-height: 36px; padding: 0 10px; border: 1px solid var(--color-outline-variant); border-radius: 8px; font-size: 12px; font-weight: 700; background: var(--color-surface-container-lowest); color: var(--color-on-surface); flex: 1 1 120px; min-width: 120px; max-width: 100%; }
+@media (max-width: 680px) {
+  .ppdb-row { padding: 12px; }
+  .ppdb-status-select { flex-basis: 140px; }
+}
 </style>
