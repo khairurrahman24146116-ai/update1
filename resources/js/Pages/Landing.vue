@@ -136,23 +136,26 @@
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-outline-variant bg-surface-container-low font-label-sm text-label-sm text-on-surface uppercase tracking-wider">
-                    <th class="py-space-xs px-space-md">Rentang Waktu</th>
-                    <th class="py-space-xs px-space-md">Aktivitas</th>
+                    <th class="py-space-xs px-space-md">Waktu (WIB)</th>
+                    <th class="py-space-xs px-space-md">Kegiatan Utama</th>
+                    <th class="py-space-xs px-space-md">Keterangan</th>
                   </tr>
                 </thead>
                 <tbody class="font-body-sm text-body-sm divide-y divide-outline-variant">
                   <tr
                     v-for="(row, i) in schedule"
-                    :key="row.time"
+                    :key="row.time + row.activity"
                     class="stagger-slow hover:bg-surface-container-low transition-colors duration-500"
                     :style="{ animationDelay: `${i * 90}ms` }"
                   >
                     <td class="py-space-xs px-space-md font-code-md text-code-md font-semibold text-primary whitespace-nowrap">{{ row.time }}</td>
-                    <td class="py-space-xs px-space-md">{{ row.activity }}</td>
+                    <td class="py-space-xs px-space-md font-semibold text-on-surface">{{ row.activity }}</td>
+                    <td class="py-space-xs px-space-md">{{ row.note }}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
+            <p class="px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant border-t border-outline-variant">(Catatan: Rincian jam dapat menyesuaikan kebijakan internal tahun ajaran berjalan dan jadwal hari libur/Jumat).</p>
           </div>
         </Reveal>
       </div>
@@ -342,14 +345,18 @@ const pillars = [
 ]
 
 const schedule = [
-  { time: '04:30 – 06:00', activity: 'Subuh berjamaah, dzikir, dan halaqah tahfizh-tahsin' },
-  { time: '06:00 – 07:15', activity: 'Bersih diri, mandi, sarapan, dan persiapan sekolah' },
-  { time: '07:30 – 13:30', activity: 'Pembelajaran formal (sekolah)' },
-  { time: '13:30 – 16:00', activity: 'Makan siang dan istirahat' },
-  { time: '16:30 – 17:30', activity: 'Kajian kitab sore' },
-  { time: '17:30 – 18:30', activity: 'Persiapan shalat Maghrib' },
-  { time: '18:30 – 22:00', activity: 'Maghrib berjamaah, makan malam, dan kajian kitab malam' },
-  { time: '22:00 – 04:30', activity: 'Istirahat / tidur' },
+  { time: '04.30 – 05.30', activity: 'Qiyamul Lail & Shalat Subuh', note: "Dilanjutkan dengan zikir pagi dan setoran/muraja'ah hafalan Al-Qur'an (Tahfidz)." },
+  { time: '05.30 – 11.00', activity: 'Pengajian Pagi', note: "Mengaji kitab dan Al-Qur'an, termasuk waktu sarapan dan piket kebersihan asrama/lingkungan." },
+  { time: '11.00 – 11.30', activity: 'Shalat Dhuha', note: 'Shalat Dhuha dan persiapan masuk waktu Zuhur.' },
+  { time: '11.30 – 12.30', activity: 'Qailulah', note: 'Istirahat siang sebelum Zuhur.' },
+  { time: '12.30 – 13.30', activity: 'Shalat Zuhur & Makan Siang', note: 'Shalat Zuhur berjamaah, makan siang, dan persiapan sekolah.' },
+  { time: '13.30 – 17.00', activity: 'Sekolah Formal (SMA)', note: 'Kegiatan Belajar Mengajar (KBM) kurikulum nasional.' },
+  { time: '17.00 – 17.30', activity: 'Shalat Ashar', note: 'Shalat Ashar berjamaah.' },
+  { time: '17.30 – 18.30', activity: 'Istirahat & Persiapan Maghrib', note: 'Mandi, istirahat, dan persiapan shalat Maghrib.' },
+  { time: '18.30 – 21.00', activity: 'Shalat Maghrib & Pengajian Malam', note: 'Shalat berjamaah, makan malam, dan sesi pengajian kitab kuning.' },
+  { time: '21.00 – 22.00', activity: 'Shalat Isya', note: 'Shalat Isya berjamaah.' },
+  { time: '22.00 – 00.00', activity: "Muraja'ah", note: "Mengulang pelajaran dan hafalan (mutala'ah / muraja'ah) bersama guru pembimbing." },
+  { time: '00.00 – 04.30', activity: 'Istirahat Malam', note: 'Waktu tidur wajib bagi seluruh santri di asrama.' },
 ]
 
 const awards = [

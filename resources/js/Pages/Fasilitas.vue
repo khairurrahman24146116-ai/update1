@@ -212,25 +212,35 @@
           <div class="border-b border-outline-variant pb-space-lg mb-space-lg">
             <span class="font-code-md text-code-md text-primary font-semibold">AKTIVITAS HARIAN</span>
             <h2 class="font-headline-lg text-headline-lg text-on-surface mt-1">Rutinitas Harian Santri</h2>
-            <p class="font-body-sm text-body-sm text-on-surface-variant max-w-3xl mt-2 leading-relaxed">Kegiatan santri berlangsung secara terstruktur dari sebelum Subuh hingga malam hari untuk menyeimbangkan pendidikan formal, ibadah, pengajian, dan waktu istirahat.</p>
+            <p class="font-body-sm text-body-sm text-on-surface-variant max-w-3xl mt-2 leading-relaxed">Kegiatan santri SMA berlangsung secara terstruktur dari sebelum Subuh hingga malam hari untuk menyeimbangkan pendidikan formal, ibadah, pengajian, dan waktu istirahat.</p>
           </div>
         </Reveal>
         <Reveal slow>
-          <div class="relative max-w-3xl space-y-space-lg">
-            <span class="absolute left-2 top-3 bottom-3 w-0.5 bg-surface-container-high" aria-hidden="true"></span>
-            <div v-for="(a, i) in dailyActivities" :key="a.time" class="relative pl-space-lg">
-              <span class="absolute left-2 top-2 w-3 h-3 -translate-x-1/2 rounded-full border-2 border-primary bg-surface-container-lowest" aria-hidden="true"></span>
-              <Reveal slow :delay="i * 140">
-                <div class="bg-surface-container-low landing-card rounded shadow-sm p-space-md flex flex-col gap-1">
-                  <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">{{ a.icon }}</span>
-                    <span class="font-code-md text-code-md text-primary font-bold">{{ a.time }}</span>
-                  </div>
-                  <h4 class="font-title-md text-title-md font-bold text-on-surface">{{ a.title }}</h4>
-                  <p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">{{ a.detail }}</p>
-                </div>
-              </Reveal>
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-[28px] shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-outline-variant bg-surface-container-low font-label-sm text-label-sm text-on-surface uppercase tracking-wider">
+                    <th class="py-space-xs px-space-md">Waktu (WIB)</th>
+                    <th class="py-space-xs px-space-md">Kegiatan Utama</th>
+                    <th class="py-space-xs px-space-md">Keterangan</th>
+                  </tr>
+                </thead>
+                <tbody class="font-body-sm text-body-sm divide-y divide-outline-variant">
+                  <tr
+                    v-for="(a, i) in dailyActivities"
+                    :key="a.time + a.title"
+                    class="stagger-slow hover:bg-surface-container-low transition-colors duration-500"
+                    :style="{ animationDelay: `${i * 90}ms` }"
+                  >
+                    <td class="py-space-xs px-space-md font-code-md text-code-md font-semibold text-primary whitespace-nowrap">{{ a.time }}</td>
+                    <td class="py-space-xs px-space-md font-semibold text-on-surface">{{ a.title }}</td>
+                    <td class="py-space-xs px-space-md">{{ a.detail }}</td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
+            <p class="px-space-md py-space-sm font-body-sm text-body-sm text-on-surface-variant border-t border-outline-variant">(Catatan: Rincian jam dapat menyesuaikan kebijakan internal tahun ajaran berjalan dan jadwal hari libur/Jumat).</p>
           </div>
         </Reveal>
       </div>
@@ -395,52 +405,76 @@ const uniformGroups = [
 
 const dailyActivities = [
   {
-    time: '04:30 – 06:00',
+    time: '04.30 – 05.30',
     icon: 'wb_sunny',
-    title: 'Spiritual Pagi',
-    detail: "Bangun tidur, salat Subuh berjamaah, dilanjutkan zikir dan halaqah tahfizh/tahsin Al-Qur'an.",
+    title: 'Qiyamul Lail & Shalat Subuh',
+    detail: "Dilanjutkan dengan zikir pagi dan setoran/muraja'ah hafalan Al-Qur'an (Tahfidz).",
   },
   {
-    time: '06:00 – 07:15',
-    icon: 'coffee',
-    title: 'Persiapan & Sarapan',
-    detail: 'Piket kebersihan asrama, mandi, sarapan pagi, dan bersiap menggunakan seragam sekolah formal.',
-  },
-  {
-    time: '07:30 – 13:30',
-    icon: 'school',
-    title: 'Sekolah Formal',
-    detail: 'KBM SMP/SMA dengan materi kurikulum nasional seperti Sains, Matematika, Bahasa, dan bidang pembelajaran lainnya, diselingi salat Dzuhur berjamaah.',
-  },
-  {
-    time: '13:30 – 16:00',
-    icon: 'restaurant',
-    title: 'Istirahat & Makan Siang',
-    detail: 'Makan siang, istirahat/tidur siang, dan persiapan salat Ashar.',
-  },
-  {
-    time: '16:30 – 17:30',
+    time: '05.30 – 11.00',
     icon: 'menu_book',
-    title: 'Pengajian Sore',
-    detail: 'Pembelajaran dasar Kutubut Turats seperti Nahwu, Sharaf, dan Fiqih dasar setelah jamaah Ashar.',
+    title: 'Pengajian Pagi',
+    detail: "Mengaji kitab dan Al-Qur'an, termasuk waktu sarapan dan piket kebersihan asrama/lingkungan.",
   },
   {
-    time: '17:30 – 18:30',
+    time: '11.00 – 11.30',
+    icon: 'light_mode',
+    title: 'Shalat Dhuha',
+    detail: 'Shalat Dhuha dan persiapan masuk waktu Zuhur.',
+  },
+  {
+    time: '11.30 – 12.30',
+    icon: 'bed',
+    title: 'Qailulah',
+    detail: 'Istirahat siang sebelum Zuhur.',
+  },
+  {
+    time: '12.30 – 13.30',
+    icon: 'restaurant',
+    title: 'Shalat Zuhur & Makan Siang',
+    detail: 'Shalat Zuhur berjamaah, makan siang, dan persiapan sekolah.',
+  },
+  {
+    time: '13.30 – 17.00',
+    icon: 'school',
+    title: 'Sekolah Formal (SMA)',
+    detail: 'Kegiatan Belajar Mengajar (KBM) kurikulum nasional.',
+  },
+  {
+    time: '17.00 – 17.30',
+    icon: 'wb_twilight',
+    title: 'Shalat Ashar',
+    detail: 'Shalat Ashar berjamaah.',
+  },
+  {
+    time: '17.30 – 18.30',
     icon: 'nightlight',
-    title: 'Persiapan Maghrib',
-    detail: 'Mandi sore dan persiapan menuju waktu Maghrib dengan kegiatan zikir/selawat di lingkungan masjid.',
+    title: 'Istirahat & Persiapan Maghrib',
+    detail: 'Mandi, istirahat, dan persiapan shalat Maghrib.',
   },
   {
-    time: '18:30 – 22:00',
+    time: '18.30 – 21.00',
     icon: 'auto_stories',
-    title: 'Pengajian Malam & Makan',
-    detail: 'Salat Maghrib berjamaah, makan malam, kemudian dilanjutkan pengajian malam kitab kuning hingga sekitar pukul 21:30 atau 22:00 WIB.',
+    title: 'Shalat Maghrib & Pengajian Malam',
+    detail: 'Shalat berjamaah, makan malam, dan sesi pengajian kitab kuning.',
   },
   {
-    time: '22:00 – 04:30',
+    time: '21.00 – 22.00',
+    icon: 'mosque',
+    title: 'Shalat Isya',
+    detail: 'Shalat Isya berjamaah.',
+  },
+  {
+    time: '22.00 – 00.00',
+    icon: 'history_edu',
+    title: "Muraja'ah",
+    detail: "Mengulang pelajaran dan hafalan (mutala'ah / muraja'ah) bersama guru pembimbing.",
+  },
+  {
+    time: '00.00 – 04.30',
     icon: 'bedtime',
     title: 'Istirahat Malam',
-    detail: 'Santri diwajibkan beristirahat di kamar asrama masing-masing untuk menjaga kondisi fisik.',
+    detail: 'Waktu tidur wajib bagi seluruh santri di asrama.',
   },
 ]
 
