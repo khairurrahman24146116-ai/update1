@@ -84,7 +84,8 @@ class TeacherAssignmentService
             ));
 
         return $fromSubjects
-            ->merge($fromSchedules)
+            ->toBase()
+            ->merge($fromSchedules->toBase())
             ->filter(fn (array $assignment): bool => $assignment['classroom_id'] !== null && $assignment['subject_id'] !== null)
             ->unique(fn (array $assignment): string => $assignment['classroom_id'].':'.$assignment['subject_id'])
             ->sortBy(fn (array $assignment): string => strtolower($assignment['classroom_name'].'|'.$assignment['subject_name']))
