@@ -3,7 +3,7 @@ export const smaUrl = SMA_BASE
 
 export const brand = {
   name: 'LPI Dayah Madani Al-Aziziyah',
-  short: 'LPI Madani Al-Aziziyah',
+  short: 'Lembaga Pendidikan Islam',
   tagline: 'Lembaga Pendidikan Islam terpadu: Dayah Salafiyah dan pendidikan formal yang bermutu.',
 }
 

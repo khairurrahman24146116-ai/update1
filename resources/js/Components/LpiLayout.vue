@@ -11,8 +11,8 @@
           <router-link to="/" class="flex items-center gap-3 min-w-0" :title="brand.short">
             <AppLogo :src="logo" :size="34" shape="md" alt="Logo LPI Dayah Madani Al-Aziziyah" />
             <div class="flex flex-col min-w-0">
-              <span class="font-headline-sm text-headline-sm text-on-surface tracking-tight uppercase leading-none truncate">{{ brand.short }}</span>
-              <span class="hidden sm:block font-label-sm text-label-sm text-primary tracking-widest uppercase mt-0.5 truncate">Lembaga Pendidikan Islam</span>
+              <span class="font-headline-sm text-[15px] leading-tight sm:text-headline-sm text-on-surface tracking-tight uppercase sm:leading-none truncate">LEMBAGA PENDIDIKAN ISLAM</span>
+              <span class="hidden sm:block font-label-sm text-label-sm text-primary tracking-widest uppercase mt-0.5 truncate">DAYAH MADANI AL-AZIZIYAH</span>
             </div>
           </router-link>
         </div>
