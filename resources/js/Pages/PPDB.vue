@@ -48,7 +48,7 @@
             <p class="ppdb-section-sub">Pilih gelombang yang sedang dibuka, lalu lanjutkan ke formulir pendaftaran.</p>
           </div>
 
-          <div v-if="!loaded" class="ppdb-card ppdb-empty">Memuat gelombang…</div>
+          <div v-if="!loaded" class="ppdb-card ppdb-empty">Memuat gelombang�?�</div>
           <div v-else-if="!waves.length" class="ppdb-card ppdb-empty">Belum ada gelombang PPDB yang dibuka. Pantau laman ini secara berkala.</div>
           <div v-else class="ppdb-info-grid">
             <button
@@ -62,7 +62,7 @@
             >
               <span class="ppdb-label ppdb-label--sm">Gelombang {{ wi + 1 }}</span>
               <h3 class="ppdb-wave-title">{{ w.name }}</h3>
-              <p class="ppdb-wave-date">{{ fmtDate(w.start_date) }} — {{ fmtDate(w.end_date) }}</p>
+              <p class="ppdb-wave-date">{{ fmtDate(w.start_date) }} �?" {{ fmtDate(w.end_date) }}</p>
               <span class="ppdb-badge">{{ statusLabel(w.status) }}</span>
               <p v-if="w.description" class="ppdb-wave-desc">{{ w.description }}</p>
               <span class="ppdb-wave-action">
@@ -76,6 +76,50 @@
               <p class="ppdb-schedule-text"><strong>{{ scheduleDays }}</strong></p>
               <p class="ppdb-schedule-text"><strong>{{ scheduleHours }}</strong></p>
             </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- INFORMASI PEMBAYARAN -->
+      <section class="ppdb-section ppdb-section--tight">
+        <div class="ppdb-container">
+          <div class="ppdb-card ppdb-payment-info ppdb-anim">
+            <div class="ppdb-payment-head">
+              <div>
+                <span class="ppdb-label ppdb-label--sm">Informasi Pembayaran</span>
+                <h2 class="ppdb-section-title ppdb-payment-title">Rekening &amp; Biaya Pendaftaran</h2>
+                <p class="ppdb-section-sub">Lakukan pembayaran setelah mendapat nomor pendaftaran. Simpan bukti bayar untuk diunggah melalui menu Cek Status.</p>
+              </div>
+              <span class="ppdb-payment-icon" aria-hidden="true">
+                <span class="material-symbols-outlined">account_balance_wallet</span>
+              </span>
+            </div>
+
+            <div class="ppdb-payment-summary">
+              <div class="ppdb-payment-stat">
+                <span class="ppdb-payment-stat-label">Biaya Pendaftaran</span>
+                <strong class="ppdb-payment-stat-value">{{ fmtMoney(paymentSettings.payment_amount) }}</strong>
+              </div>
+              <div class="ppdb-payment-stat">
+                <span class="ppdb-payment-stat-label">Batas Pembayaran</span>
+                <strong class="ppdb-payment-stat-value">{{ paymentSettings.payment_deadline_days || 0 }} hari</strong>
+                <span class="ppdb-payment-stat-note">setelah pendaftaran</span>
+              </div>
+            </div>
+
+            <div class="ppdb-payment-banks">
+              <p class="ppdb-payment-bank-title">Rekening Tujuan</p>
+              <div v-if="paymentSettings.bank_accounts?.length" class="ppdb-bank-list">
+                <div v-for="b in paymentSettings.bank_accounts" :key="b.id" class="ppdb-bank-item">
+                  <div class="ppdb-bank-main">
+                    <span class="ppdb-bank-name">{{ b.bank_name }}</span>
+                    <span class="ppdb-bank-number">{{ b.account_number }}</span>
+                  </div>
+                  <span class="ppdb-bank-holder">a.n. {{ b.account_holder }}</span>
+                </div>
+              </div>
+              <p v-else class="ppdb-payment-empty">Rekening tujuan belum tersedia. Silakan hubungi panitia PPDB.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -164,6 +208,7 @@ const waves = ref([])
 const loaded = ref(false)
 const selectedWave = ref(null)
 const selectedJenjang = ref('')
+const paymentSettings = ref({ payment_amount: 0, payment_deadline_days: 7, bank_accounts: [] })
 const DEFAULT_SCHEDULE_DAYS = 'Setiap hari Sabtu s/d Kamis'
 const DEFAULT_SCHEDULE_HOURS = 'Pukul 09.00-12.00 WIB dan 14.00-17.00 WIB'
 
@@ -178,7 +223,8 @@ function jenjangLabel(key) { return jenjangMap[key] || '—' }
 
 const statusMap = { buka: 'Dibuka', tutup: 'Ditutup', archived: 'Arsip' }
 function statusLabel(s) { return statusMap[s] || s || '—' }
-function fmtDate(d) { return d ? String(d).slice(0, 10) : '—' }
+function fmtDate(d) { return d ? String(d).slice(0, 10) : '-' }
+function fmtMoney(v) { return Number(v || 0).toLocaleString('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }) }
 
 const scheduleDays = computed(() => selectedWave.value?.schedule_days || waves.value[0]?.schedule_days || DEFAULT_SCHEDULE_DAYS)
 const scheduleHours = computed(() => selectedWave.value?.schedule_hours || waves.value[0]?.schedule_hours || DEFAULT_SCHEDULE_HOURS)
@@ -191,8 +237,19 @@ const formLink = computed(() => {
 
 onMounted(async () => {
   try {
-    const wr = await fetch('/api/ppdb-waves/public')
+    const [wr, sr] = await Promise.all([
+      fetch('/api/ppdb-waves/public'),
+      fetch('/api/ppdb-settings/public'),
+    ])
     if (wr.ok) waves.value = await wr.json()
+    if (sr.ok) {
+      const s = await sr.json()
+      paymentSettings.value = {
+        payment_amount: Number(s?.payment_amount || 0),
+        payment_deadline_days: Number(s?.payment_deadline_days || 7),
+        bank_accounts: Array.isArray(s?.bank_accounts) ? s.bank_accounts : [],
+      }
+    }
   } catch { /* abaikan */ } finally { loaded.value = true }
 })
 
