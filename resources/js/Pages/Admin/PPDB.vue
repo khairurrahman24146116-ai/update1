@@ -95,6 +95,27 @@
         </div>
       </div>
 
+      <div v-if="tab === 'pembayaran'" class="space-y-4">
+        <div class="bg-surface-container-low border border-outline-variant rounded-2xl p-4 flex flex-wrap gap-2 items-center">
+          <button v-for="t in [{k:'menunggu_verifikasi',l:'Menunggu Verifikasi'},{k:'belum_bayar',l:'Belum Bayar'},{k:'lunas',l:'Lunas'}]" :key="t.k" @click="payTab=t.k;loadPayments()" class="px-3 py-1.5 rounded-full text-xs font-bold border" :class="payTab===t.k ? 'bg-primary text-on-primary border-primary':'bg-surface-container-lowest border-outline-variant'">{{ t.l }}</button>
+          <span class="text-xs text-on-surface-variant">Offline: <strong>{{ paySettings.offline_enabled ? 'ON' : 'OFF' }}</strong></span>
+        </div>
+        <div class="space-y-2">
+          <div v-for="r in payRows" :key="r.id" class="bg-surface-container-low border border-outline-variant rounded-xl p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-bold text-sm">{{ r.name }} <span class="text-on-surface-variant font-medium">({{ r.registration_number || '#'+r.id }})</span></div>
+              <div class="text-xs text-on-surface-variant mt-1">{{ jenjangLabel(r.jenjang) }} • {{ r.payment?.status_label || 'Belum bayar' }} • Rp {{ Number(r.payment?.amount || paySettings.payment_amount || 0).toLocaleString('id-ID') }}</div>
+              <div v-if="r.payment?.is_expired" class="text-xs text-error font-bold">Kedaluwarsa</div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <a v-if="r.phone" :href="waLink(r)" target="_blank" rel="noopener" class="btn btn--sm">WhatsApp</a>
+              <button @click="openDetail(r)" class="btn btn--sm btn--primary">Detail & Verifikasi</button>
+            </div>
+          </div>
+          <div v-if="!payRows.length" class="text-sm text-on-surface-variant">Tidak ada data pada tab ini.</div>
+        </div>
+      </div>
+
       <div v-if="tab === 'riwayat'" class="space-y-4">
         <div class="bg-surface-container-low border border-outline-variant rounded-2xl p-4 flex flex-wrap gap-2 items-end">
           <div><label class="text-xs font-bold block mb-1">Dari tanggal</label><input v-model="historyDateFrom" type="date" class="input" /></div>
@@ -141,8 +162,33 @@
             <div><b>Ayah:</b> {{ detail.father_name }}</div><div><b>Ibu:</b> {{ detail.mother_name }}</div>
             <div><b>Pembiaya:</b> {{ detail.financier_name }} ({{ detail.financier_relation }})</div><div><b>Darurat:</b> {{ detail.emergency_name }} {{ detail.emergency_phone }}</div>
             <div><b>Gol. Darah:</b> {{ detail.blood_type||'-' }}</div><div><b>Riwayat:</b> {{ (detail.medical_history||[]).join(', ')||'-' }}</div>
-            <div class="col-span-2"><b>Pernyataan:</b> {{ detail.declarant_name }} ({{ detail.declaration_date||'-' }})</div>
-            <div class="col-span-2"><b>Catatan:</b> {{ detail.notes||'-' }}</div>
+            <div class="col-span-2"><b>Pembayaran:</b> {{ detail.payment?.status_label || detail.payment?.status || 'Belum bayar' }} <span v-if="detail.payment?.is_expired" class="text-error font-bold">(kedaluwarsa)</span></div>
+            <div class="col-span-2"><b>Siap tes:</b> {{ detail.is_ready_for_test ? 'Ya' : 'Belum' }} <span v-if="!detail.is_ready_for_test" class="text-on-surface-variant">- {{ (detail.missing_requirements || []).join(' ') }}</span></div>
+            <div class="col-span-2 border-t border-outline-variant pt-2 space-y-2">
+              <div class="font-bold">Pembayaran</div>
+              <div class="flex flex-wrap gap-2">
+                <input v-model="paymentAction.amount" type="number" class="input max-w-[160px]" placeholder="Nominal" />
+                <input v-model="paymentAction.paid_at" type="date" class="input max-w-[160px]" />
+                <select v-model="paymentAction.method" class="input max-w-[140px]"><option value="tunai">Tunai</option><option value="transfer">Transfer</option></select>
+              </div>
+              <textarea v-model="paymentAction.note" class="input" rows="2" placeholder="Catatan (wajib jika ditolak)"></textarea>
+              <div class="flex flex-wrap gap-2">
+                <button @click="verifyPayment('lunas')" class="btn btn--sm btn--primary">Tandai Lunas</button>
+                <button @click="verifyPayment('ditolak')" class="btn btn--sm">Tolak Pembayaran</button>
+                <button v-if="detail.payment?.has_proof" @click="downloadProof" class="btn btn--sm">Lihat Bukti</button>
+              </div>
+            </div>
+            <div class="col-span-2 border-t border-outline-variant pt-2 space-y-2">
+              <div class="font-bold">Berkas</div>
+              <div v-for="d in (detail.documents || [])" :key="d.type" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border border-outline-variant rounded-lg p-2">
+                <div><div class="font-semibold">{{ d.label }}</div><div class="text-on-surface-variant">{{ d.status_label }} <span v-if="d.note">- {{ d.note }}</span></div></div>
+                <div class="flex flex-wrap gap-1">
+                  <button v-if="d.has_file" @click="downloadDoc(d.type)" class="btn btn--sm">File</button>
+                  <button v-if="d.has_file" @click="verifyDoc(d.type,'valid')" class="btn btn--sm btn--primary">Valid</button>
+                  <button v-if="d.has_file" @click="verifyDoc(d.type,'ditolak')" class="btn btn--sm">Tolak</button>
+                </div>
+              </div>
+            </div>
             <div class="col-span-2 pt-1"><button @click="downloadRegistrationPdf(detail)" class="btn btn--sm btn--primary">Download PDF Formulir</button></div>
           </div>
         </div>
@@ -162,6 +208,7 @@ const auth = () => token.value ? { Authorization: `Bearer ${token.value}`, Accep
 const tabs = [
   { key: 'ringkasan', label: 'Ringkasan' },
   { key: 'pendaftar', label: 'Pendaftar' },
+  { key: 'pembayaran', label: 'Pembayaran' },
   { key: 'riwayat', label: 'Riwayat per Tanggal' },
 ]
 const jalurKeys = [
@@ -185,6 +232,10 @@ const uploadingPhoto = ref(false)
 const historyDateFrom = ref(new Date().toISOString().slice(0, 10))
 const historyDateTo = ref(new Date().toISOString().slice(0, 10))
 const historyRows = ref([])
+const payTab = ref('menunggu_verifikasi')
+const payRows = ref([])
+const paySettings = ref({ bank_accounts: [], payment_amount: 0, payment_deadline_days: 7, offline_enabled: false })
+const paymentAction = ref({ method: 'tunai', amount: '', paid_at: new Date().toISOString().slice(0,10), note: '' })
 
 const filters = ref({ wave_id: '', jenjang: '', status: '', search: '', date_from: '', date_to: '' })
 
@@ -214,11 +265,19 @@ async function loadToday() {
   const r = await fetch('/api/ppdb-registrations?' + q.toString(), { headers: auth() })
   if (r.ok) { const j = await r.json(); todayRows.value = j.data ?? j }
 }
+async function loadPaymentSettings() {
+  try { const r = await fetch('/api/ppdb-settings/public'); if (r.ok) paySettings.value = await r.json() } catch {}
+}
+async function loadPayments() {
+  const q = new URLSearchParams({ per_page: '100', payment_status: payTab.value })
+  const r = await fetch('/api/ppdb-registrations?' + q.toString(), { headers: auth() })
+  if (r.ok) { const j = await r.json(); payRows.value = j.data ?? j }
+}
 async function loadAll() {
   loading.value = true
   error.value = ''
   try {
-    await Promise.all([loadStats(), loadRows(), loadToday(), loadHistory()])
+    await Promise.all([loadStats(), loadRows(), loadToday(), loadHistory(), loadPaymentSettings(), loadPayments()])
   } catch (e) {
     error.value = e.message || 'Gagal memuat data'
   } finally {
@@ -258,8 +317,34 @@ async function openDetail(r) {
 }
 async function updateStatus(r, status) {
   const res = await fetch('/api/ppdb-registrations/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ status }) })
-  if (res.ok) { await Promise.all([loadStats(), loadRows(filters.value), loadToday(), loadHistory()]); if (detail.value?.id === r.id) detail.value = await res.json() }
+  if (!res.ok) { const j = await res.json().catch(()=>({})); alert(j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal update status')); return }
+  await Promise.all([loadStats(), loadRows(filters.value), loadToday(), loadHistory(), loadPayments()]); if (detail.value?.id === r.id) await openDetail(r)
 }
+function waPhone(phone) { const p = String(phone || '').replace(/[^0-9]/g, ''); return p.startsWith('0') ? '62' + p.slice(1) : p }
+function waLink(r) {
+  const msg = encodeURIComponent(`Assalamualaikum, mengingatkan pembayaran PPDB ${r.name} (${r.registration_number || '-' }). Nominal Rp ${Number(r.payment?.amount || paySettings.value.payment_amount || 0).toLocaleString('id-ID')}. Cek status: ${location.origin}/ppdb/cek-status?nomor=${encodeURIComponent(r.registration_number || '')}`)
+  return `https://wa.me/${waPhone(r.phone)}?text=${msg}`
+}
+async function verifyPayment(status) {
+  if (!detail.value) return
+  const payload = { status, note: paymentAction.value.note || null }
+  if (status === 'lunas') { payload.method = paymentAction.value.method; payload.amount = paymentAction.value.amount || detail.value.payment?.amount; payload.paid_at = paymentAction.value.paid_at }
+  const r = await fetch('/api/ppdb-registrations/' + detail.value.id + '/payment', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(payload) })
+  const j = await r.json().catch(()=>({}))
+  if (!r.ok) { alert(j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal verifikasi pembayaran')); return }
+  await openDetail({ id: detail.value.id }); await loadPayments(); await loadStats()
+}
+async function verifyDoc(type, status) {
+  if (!detail.value) return
+  const note = status === 'ditolak' ? prompt('Catatan penolakan berkas:') : null
+  if (status === 'ditolak' && !note) return
+  const r = await fetch(`/api/ppdb-registrations/${detail.value.id}/documents/${type}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ status, note }) })
+  const j = await r.json().catch(()=>({}))
+  if (!r.ok) { alert(j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal verifikasi berkas')); return }
+  await openDetail({ id: detail.value.id }); await loadPayments()
+}
+function downloadDoc(type) { if (!detail.value) return; downloadBlob(`/api/ppdb-registrations/${detail.value.id}/documents/${type}/file`, `${type}.bin`) }
+function downloadProof() { if (!detail.value) return; downloadBlob(`/api/ppdb-registrations/${detail.value.id}/payment/proof`, 'bukti-bayar') }
 async function downloadBlob(path, fallbackName) {
   const r = await fetch(path, { headers: auth() })
   if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.message || j.report || 'Gagal mengunduh PDF'); return }

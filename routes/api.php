@@ -17,7 +17,10 @@ use App\Http\Controllers\Api\NewsCategoryController;
 use App\Http\Controllers\Api\NewsController;
 use App\Http\Controllers\Api\OrganizationMemberController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\PPDBDocumentController;
+use App\Http\Controllers\Api\PPDBPaymentController;
 use App\Http\Controllers\Api\PPDBRegistrationController;
+use App\Http\Controllers\Api\PPDBSettingController;
 use App\Http\Controllers\Api\PPDBWaveController;
 use App\Http\Controllers\Api\ScheduleController;
 use App\Http\Controllers\Api\SchoolPrincipalController;
@@ -55,9 +58,12 @@ Route::get('/gallery/public', [GalleryAlbumController::class, 'publicIndex']);
 Route::get('/gallery/public/{id}', [GalleryAlbumController::class, 'publicShow']);
 Route::get('/ppdb-waves/public', [PPDBWaveController::class, 'publicIndex']);
 Route::get('/ppdb-waves/public/{id}', [PPDBWaveController::class, 'publicShow']);
+Route::get('/ppdb-settings/public', [PPDBSettingController::class, 'publicShow']);
 Route::get('/ppdb-registrations/public-stats', [PPDBRegistrationController::class, 'publicStats']);
 Route::get('/ppdb-registrations/public-announcements', [PPDBRegistrationController::class, 'publicAnnouncements'])->middleware('throttle:60,1');
 Route::post('/ppdb-registrations/check-status', [PPDBRegistrationController::class, 'publicCheckStatus'])->middleware('throttle:15,1');
+Route::post('/ppdb-registrations/public-pdf', [PPDBRegistrationController::class, 'publicPdf'])->middleware('throttle:15,1');
+Route::post('/ppdb-registrations/follow-up-document', [PPDBDocumentController::class, 'publicStore'])->middleware('throttle:10,1');
 Route::post('/ppdb-registrations/photo-upload', [PPDBRegistrationController::class, 'publicPhotoUpload'])->middleware('throttle:10,1');
 Route::post('/ppdb-registrations', [PPDBRegistrationController::class, 'publicStore'])->middleware('throttle:10,1');
 Route::get('/organization-members/public', [OrganizationMemberController::class, 'publicIndex']);
@@ -283,14 +289,37 @@ Route::middleware(['auth:sanctum', 'active', 'role.assigned'])->group(function (
         ->middlewareFor(['update'], 'permission:ppdb.waves.update')
         ->middlewareFor(['destroy'], 'permission:ppdb.waves.delete');
 
+    Route::get('/ppdb-settings', [PPDBSettingController::class, 'show'])
+        ->middleware('permission:ppdb.settings.view');
+    Route::put('/ppdb-settings', [PPDBSettingController::class, 'update'])
+        ->middleware('permission:ppdb.settings.manage');
+    Route::post('/ppdb-bank-accounts', [PPDBSettingController::class, 'storeBank'])
+        ->middleware('permission:ppdb.settings.manage');
+    Route::put('/ppdb-bank-accounts/{ppdbBankAccount}', [PPDBSettingController::class, 'updateBank'])
+        ->middleware('permission:ppdb.settings.manage');
+    Route::delete('/ppdb-bank-accounts/{ppdbBankAccount}', [PPDBSettingController::class, 'destroyBank'])
+        ->middleware('permission:ppdb.settings.manage');
+
     Route::get('/ppdb-registrations/stats', [PPDBRegistrationController::class, 'stats'])
         ->middleware('permission:ppdb.registrations.view');
 
     Route::get('/ppdb-registrations/pdf', [PPDBRegistrationController::class, 'pdfRecap'])
         ->middleware('permission:ppdb.registrations.export');
 
+    Route::post('/ppdb-registrations/offline', [PPDBRegistrationController::class, 'offlineStore'])
+        ->middleware('permission:ppdb.registrations.create');
+
     Route::post('/ppdb-registrations/{ppdbRegistration}/photo', [PPDBRegistrationController::class, 'uploadPhoto'])
         ->middleware('permission:ppdb.registrations.update');
+
+    Route::put('/ppdb-registrations/{ppdbRegistration}/payment', [PPDBPaymentController::class, 'verify'])
+        ->middleware('permission:ppdb.registrations.update');
+    Route::get('/ppdb-registrations/{ppdbRegistration}/payment/proof', [PPDBPaymentController::class, 'downloadProof'])
+        ->middleware('permission:ppdb.registrations.view');
+    Route::put('/ppdb-registrations/{ppdbRegistration}/documents/{type}', [PPDBDocumentController::class, 'verify'])
+        ->middleware('permission:ppdb.registrations.update');
+    Route::get('/ppdb-registrations/{ppdbRegistration}/documents/{type}/file', [PPDBDocumentController::class, 'download'])
+        ->middleware('permission:ppdb.registrations.view');
 
     Route::apiResource('ppdb-registrations', PPDBRegistrationController::class)
         ->only(['index', 'show', 'update', 'destroy'])

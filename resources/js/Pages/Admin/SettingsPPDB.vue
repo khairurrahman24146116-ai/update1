@@ -1,5 +1,64 @@
 <template>
 <div class="ppdb-settings space-y-4">
+  <div v-if="canViewSettings" class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-4">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h3 class="font-bold text-sm text-on-surface">Pengaturan PPDB</h3>
+        <p class="text-xs text-on-surface-variant">Toggle offline, nominal, batas bayar, dan rekening tujuan.</p>
+      </div>
+      <span class="px-2 py-1 rounded-full text-[11px] font-bold border" :class="settings.offline_enabled ? 'bg-success-bg text-success border-success-solid' : 'bg-surface-container text-on-surface-variant border-outline-variant'">
+        Input Offline: {{ settings.offline_enabled ? 'ON' : 'OFF' }}
+      </span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <label class="flex items-center gap-2 text-sm font-semibold text-on-surface">
+        <input type="checkbox" v-model="settings.offline_enabled" :disabled="!canManageSettings" />
+        Izinkan input offline panitia
+      </label>
+      <label class="text-sm">
+        <span class="block text-xs font-semibold text-on-surface-variant mb-1">Nominal pendaftaran (Rp)</span>
+        <input v-model.number="settings.payment_amount" type="number" min="0" class="input" :disabled="!canManageSettings" />
+      </label>
+      <label class="text-sm">
+        <span class="block text-xs font-semibold text-on-surface-variant mb-1">Batas bayar (hari)</span>
+        <input v-model.number="settings.payment_deadline_days" type="number" min="1" max="365" class="input" :disabled="!canManageSettings" />
+      </label>
+    </div>
+    <div class="flex gap-2">
+      <button v-if="canManageSettings" @click="saveSettings" :disabled="savingSettings" class="btn btn--primary btn--sm">{{ savingSettings ? 'Menyimpan...' : 'Simpan Pengaturan' }}</button>
+      <span v-if="!canManageSettings" class="text-xs text-on-surface-variant">Hanya admin utama yang dapat mengubah pengaturan ini.</span>
+    </div>
+
+    <div class="border-t border-outline-variant pt-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h4 class="font-bold text-sm text-on-surface">Rekening Tujuan</h4>
+        <button v-if="canManageSettings" @click="resetBankForm" class="btn btn--ghost btn--sm">+ Rekening</button>
+      </div>
+      <div v-if="canManageSettings" class="grid grid-cols-1 md:grid-cols-4 gap-2">
+        <input v-model="bankForm.bank_name" class="input" placeholder="Bank" />
+        <input v-model="bankForm.account_number" class="input" placeholder="Nomor rekening" />
+        <input v-model="bankForm.account_holder" class="input" placeholder="Atas nama" />
+        <div class="flex gap-2">
+          <label class="flex items-center gap-1 text-xs font-semibold"><input type="checkbox" v-model="bankForm.is_active" /> Aktif</label>
+          <button @click="saveBank" class="btn btn--primary btn--sm">{{ bankForm.id ? 'Update' : 'Tambah' }}</button>
+        </div>
+      </div>
+      <div class="space-y-1">
+        <div v-for="b in bankAccounts" :key="b.id" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-2 rounded-lg border border-outline-variant bg-surface-container-low">
+          <div class="text-sm">
+            <span class="font-bold">{{ b.bank_name }}</span> - {{ b.account_number }} <span class="text-on-surface-variant">a.n. {{ b.account_holder }}</span>
+            <span v-if="!b.is_active" class="ml-2 text-xs text-warning">(nonaktif)</span>
+          </div>
+          <div v-if="canManageSettings" class="flex gap-1">
+            <button @click="editBank(b)" class="btn btn--ghost btn--sm">Edit</button>
+            <button @click="removeBank(b)" class="btn btn--destructive btn--sm">Hapus</button>
+          </div>
+        </div>
+        <div v-if="!bankAccounts.length" class="text-xs text-on-surface-variant">Belum ada rekening.</div>
+      </div>
+    </div>
+  </div>
+
   <div class="flex gap-2"><button @click="openCreate" class="btn btn--primary btn--sm">+ Gelombang</button></div>
 
   <Transition name="fade">
@@ -246,7 +305,9 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, defineComponent, h } from 'vue'
+import { useAuth } from '../../composables/useAuth'
 
+const { can, user } = useAuth()
 const token = () => localStorage.getItem('madani_token')
 const auth = () => ({ Authorization: `Bearer ${token()}`, Accept: 'application/json' })
 const waves = ref([]), loading = ref(false), showForm = ref(false), formError = ref('')
@@ -256,6 +317,12 @@ const selectedWave = ref(null), regs = ref([]), regSearch = ref(''), regStatus =
 const detail = ref(null), photoUrl = ref('')
 const editMode = ref(false), saving = ref(false), saveError = ref(''), fieldErrors = ref({})
 const formEdit = ref({})
+const settings = ref({ offline_enabled: false, payment_deadline_days: 7, payment_amount: 0 })
+const bankAccounts = ref([])
+const savingSettings = ref(false)
+const bankForm = ref({ id: null, bank_name: '', account_number: '', account_holder: '', is_active: true, sort_order: 0 })
+const canViewSettings = computed(() => can('ppdb.settings.view') || can('ppdb.settings.manage'))
+const canManageSettings = computed(() => can('ppdb.settings.manage') && user.value?.role === 'admin_utama')
 
 const jenjangLabels = { lanjut: 'Jenjang Lanjut', sma: 'Pendaftaran SMA', smp: 'Pendaftaran SMP', salafiyah: 'Salafiyah Santri Putri' }
 const jenjangLabel = (v) => jenjangLabels[v] || '—'
@@ -325,19 +392,59 @@ async function saveEdit() {
 
 let timer = null
 function onRegSearch() { clearTimeout(timer); timer = setTimeout(loadRegs, 350) }
+async function loadSettings() {
+  if (!canViewSettings.value) return
+  try {
+    const r = await fetch('/api/ppdb-settings', { headers: auth() })
+    if (!r.ok) return
+    const j = await r.json()
+    settings.value = j.settings || settings.value
+    bankAccounts.value = j.bank_accounts || []
+  } catch {}
+}
+async function saveSettings() {
+  savingSettings.value = true
+  try {
+    const r = await fetch('/api/ppdb-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(settings.value) })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) { showToast(j.message || 'Gagal menyimpan pengaturan', 'error'); return }
+    settings.value = j.settings || settings.value
+    bankAccounts.value = j.bank_accounts || bankAccounts.value
+    showToast('Pengaturan PPDB disimpan')
+  } finally { savingSettings.value = false }
+}
+function resetBankForm() { bankForm.value = { id: null, bank_name: '', account_number: '', account_holder: '', is_active: true, sort_order: 0 } }
+function editBank(b) { bankForm.value = { ...b } }
+async function saveBank() {
+  const payload = { ...bankForm.value }
+  const isEdit = !!payload.id
+  const url = isEdit ? '/api/ppdb-bank-accounts/' + payload.id : '/api/ppdb-bank-accounts'
+  const method = isEdit ? 'PUT' : 'POST'
+  delete payload.id
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(payload) })
+  const j = await r.json().catch(() => ({}))
+  if (!r.ok) { showToast(j.message || 'Gagal menyimpan rekening', 'error'); return }
+  resetBankForm(); await loadSettings(); showToast(isEdit ? 'Rekening diperbarui' : 'Rekening ditambahkan')
+}
+async function removeBank(b) {
+  if (!confirm('Hapus rekening ' + b.bank_name + '?')) return
+  const r = await fetch('/api/ppdb-bank-accounts/' + b.id, { method: 'DELETE', headers: auth() })
+  if (!r.ok) { showToast('Gagal menghapus rekening', 'error'); return }
+  await loadSettings(); showToast('Rekening dihapus')
+}
 function openCreate() { form.value = { name: '', slug: '', description: '', start_date: '', end_date: '', schedule_days: '', schedule_hours: '', status: 'buka', is_public: true }; formError.value = ''; showForm.value = true }
 function openEdit(w) { form.value = { id: w.id, name: w.name, slug: w.slug, description: w.description || '', start_date: (w.start_date||'').slice(0,10) || '', end_date: (w.end_date||'').slice(0,10) || '', schedule_days: w.schedule_days || '', schedule_hours: w.schedule_hours || '', status: w.status, is_public: !!w.is_public }; formError.value = ''; showForm.value = true }
 async function loadWaves() { loading.value = true; try { const r = await fetch('/api/ppdb-waves', { headers: auth() }); if (!r.ok) throw new Error('Gagal memuat daftar gelombang'); const j = await r.json(); waves.value = j.data ?? j; return true } catch (e) { showToast(e.message, 'error'); return false } finally { loading.value = false } }
 async function submit() { formError.value = ''; if (!form.value.name) { formError.value = 'Nama wajib'; return } const payload = { ...form.value }; if (!payload.slug) delete payload.slug; if (!payload.start_date) delete payload.start_date; if (!payload.end_date) delete payload.end_date; const isEdit = !!form.value.id; const url = isEdit ? '/api/ppdb-waves/' + form.value.id : '/api/ppdb-waves'; const method = isEdit ? 'PUT' : 'POST'; const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(payload) }); if (!r.ok) { const j = await r.json().catch(()=>({})); formError.value = j.message || Object.values(j.errors || {}).flat().join(', '); return } showForm.value = false; await loadWaves(); showToast(isEdit ? 'Gelombang diperbarui' : 'Gelombang dibuat') }
 async function remove(w) { if (!confirm('Hapus gelombang ' + w.name + '?')) return; const r = await fetch('/api/ppdb-waves/' + w.id, { method: 'DELETE', headers: auth() }); if (!r.ok) { const j = await r.json().catch(() => ({})); showToast(j.message || 'Gagal menghapus gelombang', 'error'); return } await loadWaves(); showToast('Gelombang dihapus') }
 async function loadRegs() { if (!selectedWave.value) return; try { const q = new URLSearchParams(); q.set('wave_id', String(selectedWave.value)); if (regSearch.value) q.set('search', regSearch.value); if (regStatus.value) q.set('status', regStatus.value); if (regJenjang.value) q.set('jenjang', regJenjang.value); const r = await fetch('/api/ppdb-registrations?' + q, { headers: auth() }); if (!r.ok) { const j = await r.json().catch(()=>({})); throw new Error(j.message || 'Gagal memuat pendaftar') } const j = await r.json(); regs.value = j.data ?? j } catch (e) { showToast(e.message, 'error') } }
-async function updateStatus(r, status) { const res = await fetch('/api/ppdb-registrations/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ status }) }); if (!res.ok) { showToast('Gagal update', 'error'); return } r.status = status; if (detail.value?.id === r.id) detail.value.status = status; showToast('Status diperbarui') }
+async function updateStatus(r, status) { const res = await fetch('/api/ppdb-registrations/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ status }) }); if (!res.ok) { const j = await res.json().catch(() => ({})); showToast(j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal update'), 'error'); return } r.status = status; if (detail.value?.id === r.id) detail.value.status = status; showToast('Status diperbarui') }
 async function downloadBlob(url, filename) { try { const res = await fetch(url, { headers: auth() }); if (!res.ok) { const j = await res.json().catch(()=>({})); showToast(j.message || j.report || 'Gagal mengunduh PDF', 'error'); return } const href = URL.createObjectURL(await res.blob()); const a = document.createElement('a'); a.href = href; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 1500); showToast('PDF berhasil diunduh') } catch (e) { showToast(e.message || 'Gagal mengunduh PDF', 'error') } }
 function downloadRegistrationPdf(r) { downloadBlob('/api/ppdb-registrations/' + r.id + '/pdf', 'formulir-ppdb-' + (r.registration_number || r.id) + '.pdf') }
 function downloadRecapPdf() { const q = new URLSearchParams(); if (selectedWave.value) q.set('wave_id', String(selectedWave.value)); if (regStatus.value) q.set('status', regStatus.value); if (regJenjang.value) q.set('jenjang', regJenjang.value); if (regSearch.value) q.set('search', regSearch.value); downloadBlob('/api/ppdb-registrations/pdf?' + q, 'rekap-ppdb.pdf') }
 
 function onKey(e) { if (e.key === 'Escape' && detail.value) closeDetail() }
-onMounted(() => { loadWaves(); window.addEventListener('keydown', onKey) })
+onMounted(() => { loadSettings(); loadWaves(); window.addEventListener('keydown', onKey) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); clearPhoto() })
 
 const RField = defineComponent({

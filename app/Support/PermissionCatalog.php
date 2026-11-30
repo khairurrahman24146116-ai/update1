@@ -150,9 +150,12 @@ class PermissionCatalog
                 'ppdb.waves.update' => 'Mengedit gelombang PPDB',
                 'ppdb.waves.delete' => 'Menghapus gelombang PPDB',
                 'ppdb.registrations.view' => 'Melihat pendaftar',
-                'ppdb.registrations.update' => 'Mengubah status pendaftar',
+                'ppdb.registrations.create' => 'Menambah pendaftar (input offline)',
+                'ppdb.registrations.update' => 'Mengubah status, pembayaran, dan berkas pendaftar',
                 'ppdb.registrations.delete' => 'Menghapus pendaftar',
                 'ppdb.registrations.export' => 'Mengekspor pendaftar',
+                'ppdb.settings.view' => 'Melihat pengaturan PPDB',
+                'ppdb.settings.manage' => 'Mengubah pengaturan PPDB',
             ],
         ],
         'content' => [
@@ -248,6 +251,7 @@ class PermissionCatalog
         'system.backup.download',
         'welfare.approve',
         'welfare.settings',
+        'ppdb.settings.manage',
     ];
 
     /**
@@ -273,7 +277,8 @@ class PermissionCatalog
             'spp.view', 'spp.create', 'spp.update', 'spp.delete',
             'reports.finance.view', 'reports.finance.export',
             'ppdb.waves.view', 'ppdb.waves.create', 'ppdb.waves.update', 'ppdb.waves.delete',
-            'ppdb.registrations.view', 'ppdb.registrations.update', 'ppdb.registrations.delete', 'ppdb.registrations.export',
+            'ppdb.registrations.view', 'ppdb.registrations.create', 'ppdb.registrations.update', 'ppdb.registrations.delete', 'ppdb.registrations.export',
+            'ppdb.settings.view', 'ppdb.settings.manage',
             'content.news.view', 'content.news.create', 'content.news.update', 'content.news.delete', 'content.news.publish',
             'content.news_categories.view', 'content.news_categories.create', 'content.news_categories.update', 'content.news_categories.delete',
             'content.gallery.view', 'content.gallery.create', 'content.gallery.update', 'content.gallery.delete',

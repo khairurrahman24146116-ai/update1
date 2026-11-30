@@ -337,18 +337,24 @@
             <h2 class="ppdb-success-title">Pendaftaran Berhasil Dikirim</h2>
             <p class="ppdb-success-text">Status: <strong>Menunggu verifikasi panitia</strong>. Keputusan diterima/ditolak diumumkan kemudian.</p>
             <div class="ppdb-success-grid">
-              <p><strong>Nomor pendaftaran:</strong><br />{{ success.registration_number }}</p>
+              <p><strong>Nomor pendaftaran:</strong><br /><span>{{ success.registration_number }}</span> <button type="button" class="ppdb-btn ppdb-btn--soft ppdb-btn--sm" @click="copyReg">Salin</button></p>
               <p><strong>Nama santri:</strong><br />{{ success.name }}</p>
               <p><strong>Jalur:</strong><br />{{ jenjangLabel(success.jenjang) }}</p>
               <p><strong>Gelombang:</strong><br />{{ success.wave?.name }}</p>
-              <p><strong>Tanggal:</strong><br />{{ fmtDateTime(success.registered_at) }}</p>
+              <p><strong>Status pembayaran:</strong><br />{{ success.payment?.status_label || 'Belum bayar' }}</p>
+              <p><strong>Batas bayar:</strong><br />{{ fmtDateTime(success.payment?.deadline_at) }}</p>
             </div>
-            <p class="ppdb-success-text">Simpan nomor pendaftaran. Pantau pengumuman resmi sekolah untuk jadwal, berkas, dan tahapan seleksi.</p>
+            <div v-if="success.payment?.status !== 'lunas'" class="ppdb-success-text" style="text-align:left">
+              <p><strong>Nominal:</strong> Rp {{ Number(success.payment?.amount || 0).toLocaleString('id-ID') }}</p>
+              <p><strong>Rekening tujuan:</strong></p>
+              <ul>
+                <li v-for="b in (success.payment?.bank_accounts || [])" :key="b.id">{{ b.bank_name }} - {{ b.account_number }} a.n. {{ b.account_holder }}</li>
+              </ul>
+            </div>
             <div class="ppdb-success-actions">
               <button @click="printBukti" class="ppdb-btn ppdb-btn--primary">Cetak Bukti</button>
-              <router-link :to="{ path: '/ppdb/upload-foto', query: { registration_number: success.registration_number } }" class="ppdb-btn ppdb-btn--soft">Upload Pas Foto</router-link>
-              <router-link :to="{ path: '/ppdb/cek-status', query: { nomor: success.registration_number } }" class="ppdb-btn ppdb-btn--ghost">Cek Status</router-link>
-              <router-link to="/ppdb/pengumuman" class="ppdb-btn ppdb-btn--ghost">Pengumuman</router-link>
+              <a :href="waLink()" target="_blank" rel="noopener" class="ppdb-btn ppdb-btn--soft">Kirim ke WhatsApp saya</a>
+              <router-link :to="{ path: '/ppdb/cek-status', query: { nomor: success.registration_number } }" class="ppdb-btn ppdb-btn--ghost">Cek Status / Upload Bukti</router-link>
               <router-link to="/ppdb/daftar" @click="resetAll" class="ppdb-btn ppdb-btn--ghost">Daftar Lain</router-link>
             </div>
           </div>
@@ -375,6 +381,7 @@ const submitting = ref(false)
 const formError = ref('')
 const backendErrors = ref([])
 const success = ref(null)
+const confirmExistingStudent = ref(false)
 const photoFile = ref(null)
 const photoPreview = ref('')
 const copyFather = ref(false)
@@ -644,13 +651,20 @@ async function submit() {
       if (f[k] !== null && f[k] !== undefined && f[k] !== '') fd.append(k, f[k])
     })
     if (photoFile.value) fd.append('photo', photoFile.value)
+    if (confirmExistingStudent.value) fd.append('confirm_existing_student', '1')
     const r = await fetch('/api/ppdb-registrations', { method: 'POST', body: fd })
     const j = await r.json().catch(() => ({}))
+    if (r.status === 409 && j.requires_confirmation) {
+      const ok = confirm(j.message || 'NISN terdaftar sebagai santri. Lanjutkan pendaftaran jenjang baru?')
+      if (ok) { confirmExistingStudent.value = true; submitting.value = false; return submit() }
+      throw new Error('Pendaftaran dibatalkan.')
+    }
     if (!r.ok) {
       const list = j.errors ? Object.values(j.errors).flat() : [j.message || 'Gagal mengirim pendaftaran']
       backendErrors.value = list
       throw new Error(list[0])
     }
+    confirmExistingStudent.value = false
     success.value = j
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } catch (e) {
@@ -665,12 +679,20 @@ function resetAll() {
   photoFile.value = null
   photoPreview.value = ''
   step.value = 0
+  confirmExistingStudent.value = false
   success.value = null
   selected.value = null
   syncSchedule()
 }
 
 function printBukti() { window.print() }
+function copyReg() { if (success.value?.registration_number) navigator.clipboard?.writeText(success.value.registration_number) }
+function waLink() {
+  const phone = String(form.value.phone || '').replace(/[^0-9]/g, '')
+  const n = phone.startsWith('0') ? '62' + phone.slice(1) : phone
+  const msg = encodeURIComponent(`Assalamualaikum, pendaftaran PPDB saya sudah dikirim.\nNomor: ${success.value?.registration_number || '-'}\nCek status: ${location.origin}/ppdb/cek-status?nomor=${encodeURIComponent(success.value?.registration_number || '')}`)
+  return `https://wa.me/${n}?text=${msg}`
+}
 </script>
 
 <style scoped src="../../css/ppdb.css"></style>

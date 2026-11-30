@@ -144,6 +144,7 @@ class StorePPDBRegistrationRequest extends FormRequest
             'medical_history_note' => 'nullable|string|max:2000',
             'declarant_name' => 'required|string|max:255',
             'consent' => 'required|accepted',
+            'confirm_existing_student' => 'nullable|boolean',
         ];
     }
 

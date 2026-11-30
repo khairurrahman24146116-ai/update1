@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class PPDBRegistration extends Model
 {
@@ -65,7 +67,7 @@ class PPDBRegistration extends Model
         'mahram_address', 'mahram_relation',
         'blood_type', 'medical_history', 'medical_history_other', 'medical_history_note',
         'declarant_name', 'declaration_date', 'consent_at',
-        'status', 'notes',
+        'status', 'notes', 'source', 'created_by',
     ];
 
     protected function casts(): array
@@ -92,6 +94,21 @@ class PPDBRegistration extends Model
     public function wave(): BelongsTo
     {
         return $this->belongsTo(PPDBWave::class, 'wave_id');
+    }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(PPDBDocument::class, 'registration_id');
+    }
+
+    public function payment(): HasOne
+    {
+        return $this->hasOne(PPDBPayment::class, 'registration_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function jenjangLabel(): string

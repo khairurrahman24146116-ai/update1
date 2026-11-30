@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Models\PPDBDocument;
 use App\Models\PPDBRegistration;
+use App\Models\PPDBSetting;
 use App\Models\PPDBWave;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -172,46 +176,39 @@ class PPDBRegistrationTest extends TestCase
         ], $over));
     }
 
-    public function test_public_can_check_status_by_registration_number(): void
+    public function test_public_can_check_status_with_registration_number_and_nik(): void
     {
         $wave = $this->wave();
         $registration = $this->registration($wave, ['status' => 'diterima']);
 
         $this->postJson('/api/ppdb-registrations/check-status', [
             'registration_number' => $registration->registration_number,
+            'nik' => $registration->nik,
         ])
             ->assertOk()
             ->assertJsonPath('registration_number', $registration->registration_number)
             ->assertJsonPath('status', 'diterima')
             ->assertJsonPath('status_label', 'Diterima')
-            ->assertJsonPath('jenjang_label', 'Pendaftaran SMA');
+            ->assertJsonPath('jenjang_label', 'Pendaftaran SMA')
+            ->assertJsonStructure(['payment', 'documents', 'is_ready_for_test', 'missing_requirements']);
     }
 
-    public function test_public_can_check_status_by_nik(): void
+    public function test_public_status_check_requires_both_identifiers(): void
     {
-        $wave = $this->wave();
-        $this->registration($wave, ['nik' => '1101010101010101', 'status' => 'cadangan']);
-
         $this->postJson('/api/ppdb-registrations/check-status', [
-            'nik' => '1101010101010101',
+            'registration_number' => 'PPDB-2026-001-0001',
         ])
-            ->assertOk()
-            ->assertJsonPath('status', 'cadangan')
-            ->assertJsonPath('status_label', 'Cadangan');
-    }
-
-    public function test_public_status_check_requires_an_identifier(): void
-    {
-        $this->postJson('/api/ppdb-registrations/check-status', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['registration_number', 'nik']);
+            ->assertJsonValidationErrors(['nik']);
     }
 
     public function test_public_status_check_rejects_unknown_registration(): void
     {
         $this->postJson('/api/ppdb-registrations/check-status', [
             'registration_number' => 'PPDB-TIDAK-ADA',
-        ])->assertUnprocessable();
+            'nik' => '1101010101010101',
+        ])->assertUnprocessable()
+            ->assertJsonPath('errors.registration_number.0', 'Data tidak ditemukan.');
     }
 
     public function test_public_status_check_requires_both_identifiers_to_match(): void
@@ -319,5 +316,131 @@ class PPDBRegistrationTest extends TestCase
 
         $res->assertUnprocessable();
         $this->assertDatabaseCount('p_p_d_b_registrations', 0);
+    }
+
+    public function test_gate_diterima_requires_payment_lunas_and_documents_valid(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+
+        $reg = $this->registration($wave, ['status' => 'pending']);
+
+        $this->actingAs($admin)
+            ->putJson('/api/ppdb-registrations/'.$reg->id, ['status' => 'diterima', 'notes' => 'ok'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['status']);
+
+        $reg->payment()->create(['status' => 'lunas', 'amount' => 100000, 'method' => 'transfer']);
+        foreach (PPDBDocument::REQUIRED_TYPES as $type) {
+            $reg->documents()->create(['type' => $type, 'status' => 'valid']);
+        }
+
+        $this->actingAs($admin)
+            ->putJson('/api/ppdb-registrations/'.$reg->id, ['status' => 'diterima', 'notes' => 'ok'])
+            ->assertOk()
+            ->assertJsonPath('status', 'diterima');
+    }
+
+    public function test_duplicate_nik_is_blocked_within_same_active_wave(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+
+        $this->post('/api/ppdb-registrations', array_merge($this->payload(['wave_id' => $wave->id]), [
+            'photo' => UploadedFile::fake()->image('foto.jpg', 300, 400),
+        ]))->assertCreated();
+
+        $this->postJson('/api/ppdb-registrations', $this->payload([
+            'wave_id' => $wave->id,
+            'name' => 'Duplikat',
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nik']);
+    }
+
+    public function test_existing_student_nisn_requires_confirmation_warning(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        Student::factory()->create(['nisn' => '0012345678', 'name' => 'Santri Lama']);
+
+        $payload = $this->payload(['wave_id' => $wave->id, 'nisn' => '0012345678']);
+
+        $this->postJson('/api/ppdb-registrations', $payload)
+            ->assertStatus(409)
+            ->assertJsonPath('requires_confirmation', true);
+
+        $this->postJson('/api/ppdb-registrations', array_merge($payload, ['confirm_existing_student' => true]))
+            ->assertCreated();
+    }
+
+    public function test_offline_toggle_blocks_offline_create_but_public_store_still_works(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+        PPDBSetting::current()->update(['offline_enabled' => false]);
+
+        $this->actingAs($admin)
+            ->postJson('/api/ppdb-registrations/offline', $this->payload(['wave_id' => $wave->id]))
+            ->assertUnprocessable();
+
+        $this->post('/api/ppdb-registrations', array_merge($this->payload(['wave_id' => $wave->id]), [
+            'photo' => UploadedFile::fake()->image('foto.jpg', 300, 400),
+        ]))->assertCreated();
+    }
+
+    public function test_public_follow_up_upload_is_rate_limited(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $reg = $this->registration($wave);
+
+        RateLimiter::clear('ppdb-follow-up:127.0.0.1');
+
+        for ($i = 0; $i < 10; $i++) {
+            $res = $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+                ->post('/api/ppdb-registrations/follow-up-document', [
+                    'registration_number' => $reg->registration_number,
+                    'nik' => $reg->nik,
+                    'type' => 'akte',
+                    'file' => UploadedFile::fake()->create('akte.pdf', 100, 'application/pdf'),
+                ]);
+
+            $this->assertNotSame(429, $res->status(), 'Unexpected rate limit at attempt '.($i + 1));
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->post('/api/ppdb-registrations/follow-up-document', [
+                'registration_number' => $reg->registration_number,
+                'nik' => $reg->nik,
+                'type' => 'akte',
+                'file' => UploadedFile::fake()->create('akte.pdf', 100, 'application/pdf'),
+            ])->assertStatus(429);
+    }
+
+    public function test_is_ready_for_test_requires_lunas_and_all_required_docs_valid(): void
+    {
+        $wave = $this->wave();
+        $reg = $this->registration($wave, ['status' => 'pending']);
+        $reg->payment()->create(['status' => 'lunas', 'amount' => 100000]);
+        $reg->documents()->create(['type' => 'akte', 'status' => 'valid']);
+        $reg->documents()->create(['type' => 'kartu_keluarga', 'status' => 'valid']);
+        $reg->documents()->create(['type' => 'surat_aktif', 'status' => 'diunggah']);
+
+        $this->postJson('/api/ppdb-registrations/check-status', [
+            'registration_number' => $reg->registration_number,
+            'nik' => $reg->nik,
+        ])->assertOk()
+            ->assertJsonPath('is_ready_for_test', false);
+
+        $reg->documents()->where('type', 'surat_aktif')->update(['status' => 'valid']);
+
+        $this->postJson('/api/ppdb-registrations/check-status', [
+            'registration_number' => $reg->registration_number,
+            'nik' => $reg->nik,
+        ])->assertOk()
+            ->assertJsonPath('is_ready_for_test', true);
     }
 }

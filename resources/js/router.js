@@ -135,7 +135,7 @@ const routes = [
     { path: '/app/operator/akun', component: OperatorAkun, meta: { requiresAuth: true, permissions: ['users.view'] } },
     { path: '/app/admin', component: AdminDashboard, meta: { requiresAuth: true, permissions: ADMIN_MANAGE_PERMISSIONS } },
     { path: '/app/admin/ppdb', component: AdminPPDB, meta: { requiresAuth: true, permissions: ['ppdb.registrations.view'] } },
-    { path: '/app/admin/settings', component: AdminSettings, meta: { requiresAuth: true, permissions: ['settings.site.manage', 'settings.landing.manage', 'settings.homepage.manage', 'content.news.view', 'content.gallery.view', 'content.structure.view', 'ppdb.waves.view'] } },
+    { path: '/app/admin/settings', component: AdminSettings, meta: { requiresAuth: true, permissions: ['settings.site.manage', 'settings.landing.manage', 'settings.homepage.manage', 'content.news.view', 'content.gallery.view', 'content.structure.view', 'ppdb.waves.view', 'ppdb.settings.view'] } },
     { path: '/app/admin/activity-logs', component: AdminActivityLogs, meta: { requiresAuth: true, permissions: ['logs.view'], adminOnly: true } },
     { path: '/app/admin/homepage', component: AdminHomepageSettings, meta: { requiresAuth: true, permissions: ['settings.homepage.view', 'settings.homepage.manage'] } },
     { path: '/app/admin/organization', component: AdminOrganization, meta: { requiresAuth: true, permissions: ['content.structure.view'] } },
