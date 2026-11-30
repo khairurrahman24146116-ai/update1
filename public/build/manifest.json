@@ -92,12 +92,12 @@
     "src": "resources/fonts/material-symbols-outlined.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-B7dZchxS.js",
+    "file": "assets/app-BGDNhlT_.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "css": [
-      "assets/app-JKOdpJNN.css"
+      "assets/app-CZ7Kzh54.css"
     ]
   }
 }
