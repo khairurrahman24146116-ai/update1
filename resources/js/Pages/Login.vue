@@ -198,11 +198,16 @@ const errorMeta = computed(() => {
     case 'account_inactive':
       return { icon: 'block', wrap: 'bg-warning-bg border-warning text-on-surface', hint: 'Hubungi administrator untuk mengaktifkan kembali akun Anda.' }
     case 'all_permissions':
-      return { icon: 'admin_panel_settings', wrap: 'bg-warning-bg border-warning text-on-surface', hint: 'Hubungi admin. Akses penuh sebaiknya memakai akun admin.' }
+      return { icon: 'admin_panel_settings', wrap: 'bg-warning-bg border-warning text-on-surface', hint: 'Minta admin mencabut sebagian izin (cukup yang diperlukan) atau gunakan akun Admin Utama.' }
     default:
       return { icon: 'error', wrap: 'bg-error-container border-error text-on-error-container', hint: '' }
   }
 })
+
+if (allPermissionsParam) {
+  authErrorCode.value = 'all_permissions'
+  authError.value = 'Akun ini diberi seluruh izin non-admin sehingga diblokir demi keamanan.'
+}
 
 function onFieldInput(field) {
   fieldErrors.value[field] = ''

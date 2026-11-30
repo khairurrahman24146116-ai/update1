@@ -75,21 +75,14 @@ function currentRole() {
 function denyAccess() {
   return { path: roleMap[currentRole()] || LOGIN_PATH, query: { denied: '1' } }
 }
-let sessionSynced = false
-let sessionSyncPromise = null
-async function syncSessionOnce() {
-  if (sessionSynced) return
-  if (!localStorage.getItem('madani_token')) {
-    sessionSynced = true
-    return
-  }
-  if (!sessionSyncPromise) {
-    sessionSyncPromise = refreshUserSession()
-      .catch(() => null)
-      .finally(() => { sessionSyncPromise = null })
-  }
-  await sessionSyncPromise
-  sessionSynced = true
+const SESSION_SYNC_INTERVAL = 20000
+let lastSessionSync = 0
+async function syncSession(force = false) {
+  if (!localStorage.getItem('madani_token')) return
+  const now = Date.now()
+  if (!force && now - lastSessionSync < SESSION_SYNC_INTERVAL) return
+  lastSessionSync = now
+  await refreshUserSession().catch(() => null)
 }
 
 const routes = [
@@ -139,17 +132,17 @@ const routes = [
     { path: '/app', redirect: () => roleMap[currentRole()] || '/' },
     { path: '/app/pending', component: PendingAccess, meta: { requiresAuth: true, role: 'pending' } },
     { path: '/app/operator', redirect: '/app/operator/akun' },
-    { path: '/app/operator/akun', component: OperatorAkun, meta: { requiresAuth: true, role: ['admin_utama', 'operator'], permissions: ['users.view'] } },
+    { path: '/app/operator/akun', component: OperatorAkun, meta: { requiresAuth: true, permissions: ['users.view'] } },
     { path: '/app/admin', component: AdminDashboard, meta: { requiresAuth: true, permissions: ADMIN_MANAGE_PERMISSIONS } },
     { path: '/app/admin/ppdb', component: AdminPPDB, meta: { requiresAuth: true, permissions: ['ppdb.registrations.view'] } },
-    { path: '/app/admin/settings', component: AdminSettings, meta: { requiresAuth: true, permissions: ['users.view', 'permissions.view', 'settings.site.manage', 'settings.landing.manage', 'content.news.view', 'content.gallery.view', 'ppdb.waves.view'] } },
+    { path: '/app/admin/settings', component: AdminSettings, meta: { requiresAuth: true, permissions: ['settings.site.manage', 'settings.landing.manage', 'settings.homepage.manage', 'content.news.view', 'content.gallery.view', 'content.structure.view', 'ppdb.waves.view'] } },
     { path: '/app/admin/activity-logs', component: AdminActivityLogs, meta: { requiresAuth: true, permissions: ['logs.view'], adminOnly: true } },
     { path: '/app/admin/homepage', component: AdminHomepageSettings, meta: { requiresAuth: true, permissions: ['settings.homepage.view', 'settings.homepage.manage'] } },
     { path: '/app/admin/organization', component: AdminOrganization, meta: { requiresAuth: true, permissions: ['content.structure.view'] } },
     { path: '/app/admin/structure', component: AdminStructure, meta: { requiresAuth: true, permissions: ['content.structure.view'] } },
     { path: '/app/admin/students', component: AdminStudents, meta: { requiresAuth: true, permissions: ['students.view'] } },
-    { path: '/app/admin/teachers', component: AdminTeachers, meta: { requiresAuth: true, role: ['admin_utama', 'operator'], permissions: ['teachers.view'] } },
-    { path: '/app/admin/teachers/:id', component: TeacherDetail, meta: { requiresAuth: true, role: ['admin_utama', 'operator'], permissions: ['teachers.view'] } },
+  { path: '/app/admin/teachers', component: AdminTeachers, meta: { requiresAuth: true, permissions: ['teachers.create', 'teachers.update', 'teachers.delete'] } },
+  { path: '/app/admin/teachers/:id', component: TeacherDetail, meta: { requiresAuth: true, permissions: ['teachers.create', 'teachers.update', 'teachers.delete'] } },
     { path: '/app/kepala', redirect: '/app/kepala/guru' },
     { path: '/app/kepala/guru', component: AdminTeachers, meta: { requiresAuth: true, role: 'kepala_sekolah', permissions: ['teachers.view'] } },
     { path: '/app/kepala/guru/:id', component: TeacherDetail, meta: { requiresAuth: true, role: 'kepala_sekolah', permissions: ['teachers.view'] } },
@@ -193,11 +186,11 @@ router.beforeEach(async (to) => {
   if (to.path === '/tentang' && to.hash === '#struktur') return '/struktur'
   let token = localStorage.getItem('madani_token')
   if (token) {
-    await syncSessionOnce()
+    await syncSession(false)
     token = localStorage.getItem('madani_token')
   }
   if (token && to.meta.akhlakAccess) {
-    await refreshUserSession().catch(() => null)
+    await syncSession(true)
     token = localStorage.getItem('madani_token')
   }
   if (to.meta.requiresAuth && !token) return LOGIN_PATH
