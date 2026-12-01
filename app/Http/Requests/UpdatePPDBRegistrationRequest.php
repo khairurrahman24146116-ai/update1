@@ -29,6 +29,9 @@ class UpdatePPDBRegistrationRequest extends FormRequest
         if ($this->input('jenjang') === 'salafiyah') {
             $this->merge(['gender' => 'P']);
         }
+        if ($this->filled('registration_number')) {
+            $this->merge(['registration_number' => strtoupper(trim((string) $this->input('registration_number')))]);
+        }
     }
 
     public function rules(): array
@@ -45,7 +48,17 @@ class UpdatePPDBRegistrationRequest extends FormRequest
 
         $jenjang = $this->input('jenjang');
 
+        $currentId = $this->route('ppdbRegistration')?->id;
+
         return [
+            'registration_number' => [
+                'sometimes',
+                'required',
+                'string',
+                'max:40',
+                'regex:/^[A-Za-z0-9._-]+$/',
+                Rule::unique('p_p_d_b_registrations', 'registration_number')->ignore($currentId),
+            ],
             'wave_id' => ['required', 'integer', 'exists:p_p_d_b_waves,id'],
             'jenjang' => ['required', Rule::in(array_keys(PPDBRegistration::JENJANG_LABELS))],
             'name' => ['required', 'string', 'max:255'],
@@ -172,6 +185,8 @@ class UpdatePPDBRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'registration_number.regex' => 'Nomor pendaftaran hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.',
+            'registration_number.unique' => 'Nomor pendaftaran sudah dipakai pendaftar lain.',
             'nik.size' => 'NIK harus 16 digit.',
             'nik.regex' => 'NIK harus terdiri dari 16 digit angka.',
             'nisn.regex' => 'NISN harus terdiri dari 10 digit angka.',
@@ -188,6 +203,7 @@ class UpdatePPDBRegistrationRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'registration_number' => 'Nomor pendaftaran',
             'wave_id' => 'Gelombang', 'jenjang' => 'Jalur', 'name' => 'Nama lengkap', 'nik' => 'NIK',
             'gender' => 'Jenis kelamin', 'birth_place' => 'Tempat lahir', 'birth_date' => 'Tanggal lahir',
             'nisn' => 'NISN', 'address' => 'Alamat', 'village' => 'Desa/Kelurahan', 'district' => 'Kecamatan',

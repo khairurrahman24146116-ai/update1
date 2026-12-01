@@ -76,7 +76,7 @@
     "src": "_plus-jakarta-sans-800-normal-CusIZhrK.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-B0rXVL00.css",
+    "file": "assets/app-oDu4SBG2.css",
     "name": "app",
     "names": [
       "app.css"
@@ -92,12 +92,12 @@
     "src": "resources/fonts/material-symbols-outlined.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-DXCK7zWb.js",
+    "file": "assets/app-DCNI0Vru.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "css": [
-      "assets/app-Cu7pQatZ.css"
+      "assets/app-BQWfGz9j.css"
     ]
   }
 }

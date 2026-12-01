@@ -213,70 +213,202 @@
 
           <div v-else class="mt-6 space-y-6">
             <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">person</span>Data Pribadi</h3>
+              <h3 class="section-title"><span class="material-symbols-outlined">confirmation_number</span>Data Pendaftaran</h3>
               <div class="section-grid">
-                <EField label="NIK *" v-model="formEdit.nik" :error="fieldErrors.nik" mono />
-                <ESelect label="Jenis Kelamin *" v-model="formEdit.gender" :error="fieldErrors.gender" :options="[{v:'L',t:'Laki-laki'},{v:'P',t:'Perempuan'}]" :disabled="formEdit.jenjang==='salafiyah'" />
-                <EField label="Nama Lengkap *" v-model="formEdit.name" :error="fieldErrors.name" class="md:col-span-2" />
-                <EField label="Tempat Lahir *" v-model="formEdit.birth_place" :error="fieldErrors.birth_place" />
-                <EField label="Tanggal Lahir *" v-model="formEdit.birth_date" type="date" :error="fieldErrors.birth_date" />
-                <ESelect label="Golongan Darah *" v-model="formEdit.blood_type" :error="fieldErrors.blood_type" :options="bloodOptions" />
+                <EField label="Nomor Pendaftaran *" v-model="formEdit.registration_number" :error="fieldErrors.registration_number" mono />
                 <EField label="NISN" v-model="formEdit.nisn" :error="fieldErrors.nisn" mono />
-              </div>
-            </section>
-
-            <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">school</span>Data Pendaftaran</h3>
-              <div class="section-grid">
                 <ESelect label="Jalur *" v-model="formEdit.jenjang" :error="fieldErrors.jenjang" :options="jenjangOptions" @change="onEditJenjang" />
                 <ESelect label="Gelombang *" v-model="formEdit.wave_id" :error="fieldErrors.wave_id" :options="waveOptions" />
-                <EField label="Sekolah Asal *" v-model="formEdit.origin_school_name" :error="fieldErrors.origin_school_name" class="md:col-span-2" />
               </div>
             </section>
 
             <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">home</span>Alamat Lengkap</h3>
+              <h3 class="section-title"><span class="material-symbols-outlined">person</span>Data Pribadi Santri</h3>
               <div class="section-grid">
-                <EArea label="Alamat *" v-model="formEdit.address" :error="fieldErrors.address" class="md:col-span-2" />
+                <EField label="Nama Lengkap *" v-model="formEdit.name" :error="fieldErrors.name" class="md:col-span-2" />
+                <EField label="NIK (16 digit) *" v-model="formEdit.nik" :error="fieldErrors.nik" mono />
+                <ESelect label="Jenis Kelamin *" v-model="formEdit.gender" :error="fieldErrors.gender" :options="genderOptions" :disabled="formEdit.jenjang==='salafiyah'" />
+                <EField label="Tempat Lahir *" v-model="formEdit.birth_place" :error="fieldErrors.birth_place" />
+                <EField label="Tanggal Lahir *" v-model="formEdit.birth_date" type="date" :error="fieldErrors.birth_date" />
+                <ESelect label="Kewarganegaraan *" v-model="formEdit.nationality" :error="fieldErrors.nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.nationality === 'Lainnya'" label="Sebutkan Kewarganegaraan *" v-model="formEdit.nationality_other" :error="fieldErrors.nationality_other" />
+                <EField label="Anak Ke-" v-model="formEdit.child_order" type="number" :error="fieldErrors.child_order" />
+                <EField label="Jumlah Saudara" v-model="formEdit.sibling_count" type="number" :error="fieldErrors.sibling_count" />
+                <ESelect label="Status Anak" v-model="formEdit.orphan_status" :error="fieldErrors.orphan_status" :options="orphanOptions" />
+                <ESelect label="Bahasa Sehari-hari" v-model="formEdit.daily_language" :error="fieldErrors.daily_language" :options="dailyLanguageOptions" />
+                <EField v-if="formEdit.daily_language === 'Lainnya'" label="Sebutkan Bahasa *" v-model="formEdit.daily_language_other" :error="fieldErrors.daily_language_other" />
+                <ESelect label="Golongan Darah *" v-model="formEdit.blood_type" :error="fieldErrors.blood_type" :options="bloodOptions" />
+                <EField label="No. HP" v-model="formEdit.phone" :error="fieldErrors.phone" />
+                <EField label="Email" v-model="formEdit.email" type="email" :error="fieldErrors.email" />
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">home</span>Alamat & Sekolah Asal</h3>
+              <div class="section-grid">
+                <EArea label="Alamat Lengkap *" v-model="formEdit.address" :error="fieldErrors.address" class="md:col-span-2" />
                 <EField label="Desa/Kelurahan *" v-model="formEdit.village" :error="fieldErrors.village" />
                 <EField label="Kecamatan *" v-model="formEdit.district" :error="fieldErrors.district" />
                 <EField label="Kabupaten/Kota *" v-model="formEdit.city" :error="fieldErrors.city" />
                 <EField label="Provinsi *" v-model="formEdit.province" :error="fieldErrors.province" />
+                <EField label="Kode Pos" v-model="formEdit.postal_code" :error="fieldErrors.postal_code" />
+                <EField label="Sekolah Asal *" v-model="formEdit.origin_school_name" :error="fieldErrors.origin_school_name" class="md:col-span-2" />
+                <EArea label="Alamat Sekolah Asal" v-model="formEdit.origin_school_address" :error="fieldErrors.origin_school_address" class="md:col-span-2" />
               </div>
             </section>
 
             <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">family_restroom</span>Data Orang Tua & Wali</h3>
+              <h3 class="section-title"><span class="material-symbols-outlined">man</span>Data Ayah</h3>
               <div class="section-grid">
+                <EField label="No. Kartu Keluarga *" v-model="formEdit.father_family_card" :error="fieldErrors.father_family_card" />
                 <EField label="Nama Ayah *" v-model="formEdit.father_name" :error="fieldErrors.father_name" />
-                <EField label="No. KK Ayah *" v-model="formEdit.father_family_card" :error="fieldErrors.father_family_card" />
-                <EField label="Nama Ibu *" v-model="formEdit.mother_name" :error="fieldErrors.mother_name" />
-                <EField label="No. KK Ibu *" v-model="formEdit.mother_family_card" :error="fieldErrors.mother_family_card" />
-                <label class="flex items-center gap-2 text-sm font-medium md:col-span-2"><input type="checkbox" v-model="formEdit.guardian_not_required" /> Wali tidak diperlukan</label>
-                <EField v-if="!formEdit.guardian_not_required" label="Nama Wali *" v-model="formEdit.guardian_name" :error="fieldErrors.guardian_name" />
-                <EField v-if="!formEdit.guardian_not_required" label="Hubungan Wali *" v-model="formEdit.guardian_relation" :error="fieldErrors.guardian_relation" />
-                <EField label="Nama Pembiaya *" v-model="formEdit.financier_name" :error="fieldErrors.financier_name" />
-                <EField label="Hubungan Pembiaya *" v-model="formEdit.financier_relation" :error="fieldErrors.financier_relation" />
+                <EField label="NIK Ayah" v-model="formEdit.father_nik" :error="fieldErrors.father_nik" mono />
+                <EField label="Tempat Lahir" v-model="formEdit.father_birth_place" :error="fieldErrors.father_birth_place" />
+                <EField label="Tanggal Lahir" v-model="formEdit.father_birth_date" type="date" :error="fieldErrors.father_birth_date" />
+                <ESelect label="Kewarganegaraan" v-model="formEdit.father_nationality" :error="fieldErrors.father_nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.father_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.father_nationality_other" :error="fieldErrors.father_nationality_other" />
+                <EField label="Pendidikan Terakhir" v-model="formEdit.father_education" :error="fieldErrors.father_education" />
+                <EField label="Pekerjaan" v-model="formEdit.father_occupation" :error="fieldErrors.father_occupation" />
+                <EField label="No. Telepon/HP" v-model="formEdit.father_phone" :error="fieldErrors.father_phone" />
+                <EArea label="Alamat Lengkap" v-model="formEdit.father_address" :error="fieldErrors.father_address" class="md:col-span-2" />
+                <EField label="Desa/Kelurahan" v-model="formEdit.father_village" :error="fieldErrors.father_village" />
+                <EField label="Kecamatan" v-model="formEdit.father_district" :error="fieldErrors.father_district" />
+                <EField label="Kabupaten/Kota" v-model="formEdit.father_city" :error="fieldErrors.father_city" />
+                <EField label="Provinsi" v-model="formEdit.father_province" :error="fieldErrors.father_province" />
+                <EField label="Kode Pos" v-model="formEdit.father_postal_code" :error="fieldErrors.father_postal_code" />
+                <label class="flex items-center gap-2 text-sm font-medium md:col-span-2"><input type="checkbox" v-model="formEdit.father_is_deceased" /> Sudah meninggal dunia</label>
+                <template v-if="formEdit.father_is_deceased">
+                  <EField label="Tanggal Meninggal *" v-model="formEdit.father_death_date" type="date" :error="fieldErrors.father_death_date" />
+                  <EField label="Tempat Meninggal *" v-model="formEdit.father_death_place" :error="fieldErrors.father_death_place" />
+                  <EField label="Sebab Meninggal *" v-model="formEdit.father_death_cause" :error="fieldErrors.father_death_cause" class="md:col-span-2" />
+                </template>
               </div>
             </section>
 
             <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">contact_phone</span>Kontak Darurat & Mahram</h3>
+              <h3 class="section-title"><span class="material-symbols-outlined">woman</span>Data Ibu</h3>
+              <div class="section-grid">
+                <EField label="No. Kartu Keluarga *" v-model="formEdit.mother_family_card" :error="fieldErrors.mother_family_card" />
+                <EField label="Nama Ibu *" v-model="formEdit.mother_name" :error="fieldErrors.mother_name" />
+                <EField label="NIK Ibu" v-model="formEdit.mother_nik" :error="fieldErrors.mother_nik" mono />
+                <EField label="Tempat Lahir" v-model="formEdit.mother_birth_place" :error="fieldErrors.mother_birth_place" />
+                <EField label="Tanggal Lahir" v-model="formEdit.mother_birth_date" type="date" :error="fieldErrors.mother_birth_date" />
+                <ESelect label="Kewarganegaraan" v-model="formEdit.mother_nationality" :error="fieldErrors.mother_nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.mother_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.mother_nationality_other" :error="fieldErrors.mother_nationality_other" />
+                <EField label="Pendidikan Terakhir" v-model="formEdit.mother_education" :error="fieldErrors.mother_education" />
+                <EField label="Pekerjaan" v-model="formEdit.mother_occupation" :error="fieldErrors.mother_occupation" />
+                <EField label="No. Telepon/HP" v-model="formEdit.mother_phone" :error="fieldErrors.mother_phone" />
+                <EArea label="Alamat Lengkap" v-model="formEdit.mother_address" :error="fieldErrors.mother_address" class="md:col-span-2" />
+                <EField label="Desa/Kelurahan" v-model="formEdit.mother_village" :error="fieldErrors.mother_village" />
+                <EField label="Kecamatan" v-model="formEdit.mother_district" :error="fieldErrors.mother_district" />
+                <EField label="Kabupaten/Kota" v-model="formEdit.mother_city" :error="fieldErrors.mother_city" />
+                <EField label="Provinsi" v-model="formEdit.mother_province" :error="fieldErrors.mother_province" />
+                <EField label="Kode Pos" v-model="formEdit.mother_postal_code" :error="fieldErrors.mother_postal_code" />
+                <label class="flex items-center gap-2 text-sm font-medium md:col-span-2"><input type="checkbox" v-model="formEdit.mother_is_deceased" /> Sudah meninggal dunia</label>
+                <template v-if="formEdit.mother_is_deceased">
+                  <EField label="Tanggal Meninggal *" v-model="formEdit.mother_death_date" type="date" :error="fieldErrors.mother_death_date" />
+                  <EField label="Tempat Meninggal *" v-model="formEdit.mother_death_place" :error="fieldErrors.mother_death_place" />
+                  <EField label="Sebab Meninggal *" v-model="formEdit.mother_death_cause" :error="fieldErrors.mother_death_cause" class="md:col-span-2" />
+                </template>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">payments</span>Data Pembiaya</h3>
+              <div class="section-grid">
+                <ESelect label="Sumber Pembiayaan" v-model="formEdit.financier_source" :error="fieldErrors.financier_source" :options="financierSourceOptions" />
+                <EField label="Nama Pembiaya *" v-model="formEdit.financier_name" :error="fieldErrors.financier_name" />
+                <EField label="Hubungan Dengan Santri *" v-model="formEdit.financier_relation" :error="fieldErrors.financier_relation" />
+                <EField label="No. Telepon/HP" v-model="formEdit.financier_phone" :error="fieldErrors.financier_phone" />
+                <EField label="Tempat Lahir" v-model="formEdit.financier_birth_place" :error="fieldErrors.financier_birth_place" />
+                <EField label="Tanggal Lahir" v-model="formEdit.financier_birth_date" type="date" :error="fieldErrors.financier_birth_date" />
+                <ESelect label="Kewarganegaraan" v-model="formEdit.financier_nationality" :error="fieldErrors.financier_nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.financier_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.financier_nationality_other" :error="fieldErrors.financier_nationality_other" />
+                <EField label="Pendidikan" v-model="formEdit.financier_education" :error="fieldErrors.financier_education" />
+                <EField label="Pekerjaan" v-model="formEdit.financier_occupation" :error="fieldErrors.financier_occupation" />
+                <EArea label="Alamat Lengkap" v-model="formEdit.financier_address" :error="fieldErrors.financier_address" class="md:col-span-2" />
+                <EField label="Desa/Kelurahan" v-model="formEdit.financier_village" :error="fieldErrors.financier_village" />
+                <EField label="Kecamatan" v-model="formEdit.financier_district" :error="fieldErrors.financier_district" />
+                <EField label="Kabupaten/Kota" v-model="formEdit.financier_city" :error="fieldErrors.financier_city" />
+                <EField label="Provinsi" v-model="formEdit.financier_province" :error="fieldErrors.financier_province" />
+                <EField label="Kode Pos" v-model="formEdit.financier_postal_code" :error="fieldErrors.financier_postal_code" />
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">contact_phone</span>Kontak Darurat</h3>
               <div class="section-grid">
                 <EField label="Nama Kontak Darurat *" v-model="formEdit.emergency_name" :error="fieldErrors.emergency_name" />
-                <EField label="No. HP Darurat *" v-model="formEdit.emergency_phone" :error="fieldErrors.emergency_phone" />
-                <EField label="Hubungan Darurat *" v-model="formEdit.emergency_relation" :error="fieldErrors.emergency_relation" />
-                <EField label="Nama Mahram" v-model="formEdit.mahram_name" :error="fieldErrors.mahram_name" />
+                <EField label="Hubungan *" v-model="formEdit.emergency_relation" :error="fieldErrors.emergency_relation" />
+                <EField label="No. Telepon/HP *" v-model="formEdit.emergency_phone" :error="fieldErrors.emergency_phone" />
+                <EField label="Tempat Lahir" v-model="formEdit.emergency_birth_place" :error="fieldErrors.emergency_birth_place" />
+                <EField label="Tanggal Lahir" v-model="formEdit.emergency_birth_date" type="date" :error="fieldErrors.emergency_birth_date" />
+                <ESelect label="Kewarganegaraan" v-model="formEdit.emergency_nationality" :error="fieldErrors.emergency_nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.emergency_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.emergency_nationality_other" :error="fieldErrors.emergency_nationality_other" />
+                <EField label="Pendidikan" v-model="formEdit.emergency_education" :error="fieldErrors.emergency_education" />
+                <EField label="Pekerjaan" v-model="formEdit.emergency_occupation" :error="fieldErrors.emergency_occupation" />
+                <EArea label="Alamat Lengkap" v-model="formEdit.emergency_address" :error="fieldErrors.emergency_address" class="md:col-span-2" />
               </div>
             </section>
 
             <section class="form-section">
-              <h3 class="section-title"><span class="material-symbols-outlined">history</span>Riwayat</h3>
+              <h3 class="section-title"><span class="material-symbols-outlined">supervisor_account</span>Data Wali</h3>
               <div class="section-grid">
-                <EArea label="Riwayat Kesehatan / Catatan" v-model="formEdit.medical_history_note" :error="fieldErrors.medical_history_note" class="md:col-span-2" />
-                <EArea label="Catatan Admin" v-model="formEdit.notes" :error="fieldErrors.notes" class="md:col-span-2" />
+                <label class="flex items-center gap-2 text-sm font-medium md:col-span-2"><input type="checkbox" v-model="formEdit.guardian_not_required" /> Tidak ada wali / tidak diperlukan</label>
+                <template v-if="!formEdit.guardian_not_required">
+                  <EField label="Nama Wali *" v-model="formEdit.guardian_name" :error="fieldErrors.guardian_name" />
+                  <EField label="Hubungan Wali *" v-model="formEdit.guardian_relation" :error="fieldErrors.guardian_relation" />
+                  <EField label="No. Telepon/HP" v-model="formEdit.guardian_phone" :error="fieldErrors.guardian_phone" />
+                  <EField label="Tempat Lahir" v-model="formEdit.guardian_birth_place" :error="fieldErrors.guardian_birth_place" />
+                  <EField label="Tanggal Lahir" v-model="formEdit.guardian_birth_date" type="date" :error="fieldErrors.guardian_birth_date" />
+                  <ESelect label="Kewarganegaraan" v-model="formEdit.guardian_nationality" :error="fieldErrors.guardian_nationality" :options="nationalityOptions" />
+                  <EField v-if="formEdit.guardian_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.guardian_nationality_other" :error="fieldErrors.guardian_nationality_other" />
+                  <EField label="Pendidikan" v-model="formEdit.guardian_education" :error="fieldErrors.guardian_education" />
+                  <EField label="Pekerjaan" v-model="formEdit.guardian_occupation" :error="fieldErrors.guardian_occupation" />
+                  <EArea label="Alamat Lengkap" v-model="formEdit.guardian_address" :error="fieldErrors.guardian_address" class="md:col-span-2" />
+                </template>
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">diversity_3</span>Data Mahram</h3>
+              <div class="section-grid">
+                <EField label="Nama Mahram" v-model="formEdit.mahram_name" :error="fieldErrors.mahram_name" />
+                <EField label="Hubungan" v-model="formEdit.mahram_relation" :error="fieldErrors.mahram_relation" />
+                <EField label="No. Telepon/HP" v-model="formEdit.mahram_phone" :error="fieldErrors.mahram_phone" />
+                <EField label="Tempat Lahir" v-model="formEdit.mahram_birth_place" :error="fieldErrors.mahram_birth_place" />
+                <EField label="Tanggal Lahir" v-model="formEdit.mahram_birth_date" type="date" :error="fieldErrors.mahram_birth_date" />
+                <ESelect label="Kewarganegaraan" v-model="formEdit.mahram_nationality" :error="fieldErrors.mahram_nationality" :options="nationalityOptions" />
+                <EField v-if="formEdit.mahram_nationality === 'Lainnya'" label="Sebutkan *" v-model="formEdit.mahram_nationality_other" :error="fieldErrors.mahram_nationality_other" />
+                <EField label="Pendidikan" v-model="formEdit.mahram_education" :error="fieldErrors.mahram_education" />
+                <EField label="Pekerjaan" v-model="formEdit.mahram_occupation" :error="fieldErrors.mahram_occupation" />
+                <EArea label="Alamat Lengkap" v-model="formEdit.mahram_address" :error="fieldErrors.mahram_address" class="md:col-span-2" />
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">health_and_safety</span>Kesehatan & Riwayat</h3>
+              <div class="section-grid">
+                <div class="field md:col-span-2">
+                  <div class="field-label">Riwayat Kesehatan</div>
+                  <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+                    <label v-for="d in medicalOptions" :key="d" class="flex items-center gap-2 text-sm">
+                      <input type="checkbox" :value="d" v-model="formEdit.medical_history" /> {{ d }}
+                    </label>
+                  </div>
+                  <p v-if="fieldErrors.medical_history" class="field-error">{{ fieldErrors.medical_history }}</p>
+                </div>
+                <EField v-if="(formEdit.medical_history || []).includes('Lainnya')" label="Sebutkan Penyakit Lainnya *" v-model="formEdit.medical_history_other" :error="fieldErrors.medical_history_other" class="md:col-span-2" />
+                <EArea label="Keterangan Kesehatan" v-model="formEdit.medical_history_note" :error="fieldErrors.medical_history_note" class="md:col-span-2" />
+              </div>
+            </section>
+
+            <section class="form-section">
+              <h3 class="section-title"><span class="material-symbols-outlined">verified</span>Verifikasi & Catatan</h3>
+              <div class="section-grid">
                 <EField label="Nama Pernyataan *" v-model="formEdit.declarant_name" :error="fieldErrors.declarant_name" class="md:col-span-2" />
                 <ESelect label="Status" v-model="formEdit.status" :error="fieldErrors.status" :options="statusOptions" />
+                <EArea label="Catatan Admin" v-model="formEdit.notes" :error="fieldErrors.notes" class="md:col-span-2" />
               </div>
             </section>
           </div>
@@ -357,6 +489,12 @@ const jenjangOptions = Object.entries(jenjangLabels).map(([v, t]) => ({ v, t }))
 const waveOptions = computed(() => waves.value.map(w => ({ v: String(w.id), t: w.name })))
 const bloodOptions = ['A','B','AB','O','Tidak Diketahui'].map(v => ({ v, t: v }))
 const statusOptions = [{v:'pending',t:'Pending'},{v:'diterima',t:'Diterima'},{v:'ditolak',t:'Ditolak'},{v:'cadangan',t:'Cadangan'}]
+const genderOptions = [{ v: 'L', t: 'Laki-laki' }, { v: 'P', t: 'Perempuan' }]
+const nationalityOptions = [{ v: 'Indonesia', t: 'Indonesia' }, { v: 'Lainnya', t: 'Lainnya' }]
+const orphanOptions = ['Yatim', 'Yatim Piatu', 'Piatu', 'Bukan Yatim'].map(v => ({ v, t: v }))
+const dailyLanguageOptions = ['Bahasa Aceh/Daerah', 'Bahasa Indonesia', 'Lainnya'].map(v => ({ v, t: v }))
+const financierSourceOptions = [{ v: 'ayah', t: 'Ayah' }, { v: 'ibu', t: 'Ibu' }, { v: 'lainnya', t: 'Lainnya' }]
+const medicalOptions = ['TBC', 'Hepatitis', 'Asthma/Sesak', 'Epilepsi/Ayan', 'Kanker', 'Tipes', 'Tidak Ada', 'Lainnya']
 
 function initials(name) { if (!name) return '?'; return String(name).trim().split(/\s+/).slice(0,2).map(s=>s[0]?.toUpperCase()||'').join('') || '?' }
 function genderLabel(g) { return g === 'L' ? 'Laki-laki' : g === 'P' ? 'Perempuan' : (g || '—') }
@@ -404,17 +542,22 @@ async function confirmDelete() {
   }
 }
 
+const EDIT_KEYS = ['registration_number','wave_id','jenjang','name','nik','gender','birth_place','birth_date','nationality','nationality_other','child_order','sibling_count','orphan_status','daily_language','daily_language_other','nisn','phone','email','address','village','district','city','province','postal_code','origin_school_name','origin_school_address','blood_type','father_family_card','father_name','father_nik','father_birth_place','father_birth_date','father_nationality','father_nationality_other','father_education','father_occupation','father_phone','father_address','father_village','father_district','father_city','father_province','father_postal_code','father_is_deceased','father_death_date','father_death_place','father_death_cause','mother_family_card','mother_name','mother_nik','mother_birth_place','mother_birth_date','mother_nationality','mother_nationality_other','mother_education','mother_occupation','mother_phone','mother_address','mother_village','mother_district','mother_city','mother_province','mother_postal_code','mother_is_deceased','mother_death_date','mother_death_place','mother_death_cause','financier_source','financier_name','financier_relation','financier_phone','financier_birth_place','financier_birth_date','financier_nationality','financier_nationality_other','financier_education','financier_occupation','financier_address','financier_village','financier_district','financier_city','financier_province','financier_postal_code','emergency_name','emergency_relation','emergency_phone','emergency_birth_place','emergency_birth_date','emergency_nationality','emergency_nationality_other','emergency_education','emergency_occupation','emergency_address','guardian_not_required','guardian_name','guardian_relation','guardian_phone','guardian_birth_place','guardian_birth_date','guardian_nationality','guardian_nationality_other','guardian_education','guardian_occupation','guardian_address','mahram_name','mahram_relation','mahram_phone','mahram_birth_place','mahram_birth_date','mahram_nationality','mahram_nationality_other','mahram_education','mahram_occupation','mahram_address','medical_history','medical_history_other','medical_history_note','notes','declarant_name','status']
+const DATE_KEYS = ['birth_date','father_birth_date','father_death_date','mother_birth_date','mother_death_date','financier_birth_date','emergency_birth_date','guardian_birth_date','mahram_birth_date']
+const BOOL_KEYS = ['father_is_deceased','mother_is_deceased','guardian_not_required']
+
 function editablePayload(d) {
-  const keys = ['wave_id','jenjang','name','nik','gender','birth_place','birth_date','nisn','phone','email','address','village','district','city','province','origin_school_name','blood_type','father_family_card','father_name','mother_family_card','mother_name','guardian_not_required','guardian_name','guardian_relation','financier_name','financier_relation','emergency_name','emergency_phone','emergency_relation','mahram_name','medical_history_note','notes','declarant_name','status']
   const out = {}
-  keys.forEach(k => {
+  EDIT_KEYS.forEach(k => {
     let v = d[k]
-    if (k === 'wave_id') v = d.wave_id || d.wave?.id || ''
-    if (k === 'birth_date' && v) v = String(v).slice(0,10)
-    if (v === null || v === undefined) v = (k === 'guardian_not_required') ? false : ''
+    if (DATE_KEYS.includes(k)) v = v ? String(v).slice(0, 10) : ''
+    else if (k === 'medical_history') v = Array.isArray(v) ? [...v] : []
+    else if (BOOL_KEYS.includes(k)) v = !!v
+    if (v === null || v === undefined) v = ''
     out[k] = v
   })
-  out.wave_id = String(out.wave_id || '')
+  out.wave_id = String(d.wave_id || d.wave?.id || '')
+  if (!out.nationality) out.nationality = 'Indonesia'
   return out
 }
 function startEdit() { formEdit.value = editablePayload(detail.value); editMode.value = true; fieldErrors.value = {}; saveError.value = '' }
@@ -425,9 +568,18 @@ async function saveEdit() {
   saving.value = true; fieldErrors.value = {}; saveError.value = ''
   try {
     const payload = { ...formEdit.value }
+    DATE_KEYS.forEach(k => { if (payload[k]) payload[k] = String(payload[k]).slice(0, 10) })
+    if (payload.registration_number) payload.registration_number = String(payload.registration_number).trim().toUpperCase()
     if (payload.wave_id) payload.wave_id = Number(payload.wave_id)
-    ;['nisn','phone','email','mahram_name','medical_history_note','notes'].forEach(k => { if (payload[k] === '') payload[k] = null })
-    if (payload.guardian_not_required) { payload.guardian_name = payload.guardian_name || null; payload.guardian_relation = payload.guardian_relation || null }
+    ;['child_order', 'sibling_count'].forEach(k => { if (payload[k] !== '' && payload[k] !== null && payload[k] !== undefined) payload[k] = Number(payload[k]) })
+    if (!Array.isArray(payload.medical_history)) payload.medical_history = []
+    BOOL_KEYS.forEach(k => { payload[k] = !!payload[k] })
+    Object.keys(payload).forEach(k => {
+      if (payload[k] === '' || payload[k] === null || payload[k] === undefined) {
+        delete payload[k]
+      }
+    })
+    BOOL_KEYS.forEach(k => { payload[k] = !!formEdit.value[k] })
     const res = await fetch('/api/ppdb-registrations/' + detail.value.id, { method: 'PATCH', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify(payload) })
     const j = await res.json().catch(() => ({}))
     if (!res.ok) {

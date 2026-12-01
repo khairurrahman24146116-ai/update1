@@ -256,6 +256,7 @@
           <section class="space-y-2">
             <h4 class="font-bold text-sm">Data Calon Santri</h4>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <label class="block"><span class="font-semibold">No. pendaftaran *</span><input v-model="editForm.registration_number" class="input font-mono" maxlength="40" required /></label>
               <label class="block"><span class="font-semibold">Nama lengkap *</span><input v-model="editForm.name" class="input" required /></label>
               <label class="block"><span class="font-semibold">NIK *</span><input v-model="editForm.nik" class="input" maxlength="16" required /></label>
               <label class="block"><span class="font-semibold">NISN</span><input v-model="editForm.nisn" class="input" maxlength="10" /></label>
@@ -413,7 +414,7 @@ const editBusy = ref(false)
 const editError = ref('')
 const editForm = ref({})
 const editTargetId = ref(null)
-const EDIT_FIELDS = ['name', 'nik', 'nisn', 'gender', 'birth_place', 'birth_date', 'blood_type', 'jenjang', 'wave_id', 'phone', 'email', 'address', 'village', 'district', 'city', 'province', 'postal_code', 'origin_school_name', 'origin_school_address', 'father_name', 'father_nik', 'father_family_card', 'father_phone', 'mother_name', 'mother_nik', 'mother_family_card', 'mother_phone', 'financier_name', 'financier_relation', 'emergency_name', 'emergency_phone', 'emergency_relation', 'status', 'declarant_name', 'notes']
+const EDIT_FIELDS = ['registration_number', 'name', 'nik', 'nisn', 'gender', 'birth_place', 'birth_date', 'blood_type', 'jenjang', 'wave_id', 'phone', 'email', 'address', 'village', 'district', 'city', 'province', 'postal_code', 'origin_school_name', 'origin_school_address', 'father_name', 'father_nik', 'father_family_card', 'father_phone', 'mother_name', 'mother_nik', 'mother_family_card', 'mother_phone', 'financier_name', 'financier_relation', 'emergency_name', 'emergency_phone', 'emergency_relation', 'status', 'declarant_name', 'notes']
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selectedIds.value.includes(r.id)))
 
 const filters = ref({ wave_id: '', jenjang: '', status: '', search: '', date_from: '', date_to: '' })

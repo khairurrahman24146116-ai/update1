@@ -449,6 +449,52 @@ class PPDBRegistrationTest extends TestCase
         ]);
     }
 
+    public function test_admin_can_change_registration_number(): void
+    {
+        $wave = $this->wave();
+        $registration = $this->registration($wave);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+
+        $this->actingAs($admin)
+            ->putJson("/api/ppdb-registrations/{$registration->id}", $this->payload([
+                'wave_id' => $wave->id,
+                'registration_number' => 'ppdb-2026-001-0099',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('registration_number', 'PPDB-2026-001-0099');
+
+        $this->assertDatabaseHas('p_p_d_b_registrations', [
+            'id' => $registration->id,
+            'registration_number' => 'PPDB-2026-001-0099',
+        ]);
+    }
+
+    public function test_registration_number_must_be_unique_when_edited(): void
+    {
+        $wave = $this->wave();
+        $this->registration($wave, ['registration_number' => 'PPDB-2026-001-0001']);
+        $other = $this->registration($wave, [
+            'registration_number' => 'PPDB-2026-001-0002',
+            'nik' => '1101010101010102',
+            'name' => 'Santri Kedua',
+        ]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+
+        $this->actingAs($admin)
+            ->putJson("/api/ppdb-registrations/{$other->id}", $this->payload([
+                'wave_id' => $wave->id,
+                'nik' => '1101010101010102',
+                'registration_number' => 'PPDB-2026-001-0001',
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('registration_number');
+
+        $this->assertDatabaseHas('p_p_d_b_registrations', [
+            'id' => $other->id,
+            'registration_number' => 'PPDB-2026-001-0002',
+        ]);
+    }
+
     public function test_admin_can_delete_registration_and_its_files(): void
     {
         Storage::fake('local');
