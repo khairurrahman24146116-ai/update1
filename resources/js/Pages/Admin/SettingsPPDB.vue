@@ -284,6 +284,7 @@
 
         <div class="modal-footer sticky bottom-0 z-20 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 border-t border-outline-variant bg-surface-container-lowest/95 backdrop-blur" style="padding:20px 32px;">
           <template v-if="!editMode">
+            <button v-if="can('ppdb.registrations.delete')" @click="openDelete" class="fbtn fbtn-danger sm:mr-auto"><span class="material-symbols-outlined text-[18px]">delete</span>Hapus Pendaftar</button>
             <button @click="startEdit" class="fbtn fbtn-primary"><span class="material-symbols-outlined text-[18px]">edit</span>Edit Data</button>
             <button @click="downloadRegistrationPdf(detail)" class="fbtn fbtn-outline"><span class="material-symbols-outlined text-[18px]">picture_as_pdf</span>Cetak PDF</button>
             <button @click="closeDetail" class="fbtn fbtn-ghost">Tutup</button>
@@ -292,6 +293,31 @@
             <button @click="cancelEdit" class="fbtn fbtn-ghost">Batal</button>
             <button @click="saveEdit" :disabled="saving" class="fbtn fbtn-primary"><span v-if="saving" class="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>{{ saving ? 'Menyimpan…' : 'Simpan Perubahan' }}</button>
           </template>
+        </div>
+      </div>
+    </div>
+  </Transition>
+
+  <Transition name="modal-fade">
+    <div v-if="deleteOpen" class="ppdb-modal-root fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click.self="closeDelete">
+      <div class="w-full max-w-lg rounded-2xl border border-error bg-surface-container-lowest text-on-surface shadow-2xl p-5 space-y-3" role="dialog" aria-modal="true">
+        <div class="flex items-center gap-2 text-error">
+          <span class="material-symbols-outlined">warning</span>
+          <h3 class="font-bold">Hapus Pendaftar</h3>
+        </div>
+        <p class="text-sm">Hapus pendaftar <b>{{ detail?.name }}</b> ({{ detail?.registration_number }})? Semua data dan berkas yang diunggah akan dihapus dan tidak bisa dikembalikan.</p>
+        <p v-if="detail?.status === 'diterima' || detail?.payment?.status === 'lunas'" class="text-error bg-error-bg border border-error rounded-xl px-3 py-2 text-xs font-bold">
+          <span v-if="detail?.status === 'diterima'">Pendaftar ini sudah DITERIMA.</span>
+          <span v-if="detail?.payment?.status === 'lunas'"> Pembayaran pendaftar ini sudah LUNAS.</span>
+          Pastikan Anda benar-benar ingin menghapusnya.
+        </p>
+        <label class="block text-xs font-semibold">Ketik nomor pendaftaran <b>{{ detail?.registration_number }}</b> untuk konfirmasi
+          <input v-model="deleteConfirmText" class="input mt-1" :placeholder="detail?.registration_number || ''" autocomplete="off" />
+        </label>
+        <p v-if="deleteError" class="text-error text-xs">{{ deleteError }}</p>
+        <div class="flex flex-wrap gap-2 justify-end pt-1">
+          <button type="button" class="fbtn fbtn-ghost" :disabled="deleteBusy" @click="closeDelete">Batal</button>
+          <button type="button" class="fbtn fbtn-danger" :disabled="deleteBusy || !detail?.registration_number || deleteConfirmText.trim() !== (detail?.registration_number || '')" @click="confirmDelete">{{ deleteBusy ? 'Menghapus…' : 'Ya, Hapus' }}</button>
         </div>
       </div>
     </div>
@@ -317,6 +343,7 @@ const selectedWave = ref(null), regs = ref([]), regSearch = ref(''), regStatus =
 const detail = ref(null), photoUrl = ref('')
 const editMode = ref(false), saving = ref(false), saveError = ref(''), fieldErrors = ref({})
 const formEdit = ref({})
+const deleteOpen = ref(false), deleteBusy = ref(false), deleteConfirmText = ref(''), deleteError = ref('')
 const settings = ref({ offline_enabled: false, payment_deadline_days: 7, payment_amount: 0 })
 const bankAccounts = ref([])
 const savingSettings = ref(false)
@@ -350,6 +377,32 @@ async function openDetail(r) {
   detail.value = r; await loadPhoto(r); editMode.value = false
 }
 function closeDetail() { if (editMode.value && !confirm('Batalkan perubahan yang belum disimpan?')) return; editMode.value = false; detail.value = null; clearPhoto(); fieldErrors.value = {}; saveError.value = '' }
+function openDelete() { deleteConfirmText.value = ''; deleteError.value = ''; deleteOpen.value = true }
+function closeDelete() { if (deleteBusy.value) return; deleteOpen.value = false }
+async function confirmDelete() {
+  if (!detail.value) return
+  const reg = detail.value
+  if (!reg.registration_number || deleteConfirmText.value.trim() !== reg.registration_number) return
+  deleteBusy.value = true
+  deleteError.value = ''
+  try {
+    const res = await fetch('/api/ppdb-registrations/' + reg.id, { method: 'DELETE', headers: auth() })
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}))
+      deleteError.value = j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal menghapus pendaftar')
+      return
+    }
+    deleteOpen.value = false
+    deleteConfirmText.value = ''
+    detail.value = null
+    editMode.value = false
+    clearPhoto()
+    showToast('Pendaftar berhasil dihapus')
+    await loadRegs()
+  } finally {
+    deleteBusy.value = false
+  }
+}
 
 function editablePayload(d) {
   const keys = ['wave_id','jenjang','name','nik','gender','birth_place','birth_date','nisn','phone','email','address','village','district','city','province','origin_school_name','blood_type','father_family_card','father_name','mother_family_card','mother_name','guardian_not_required','guardian_name','guardian_relation','financier_name','financier_relation','emergency_name','emergency_phone','emergency_relation','mahram_name','medical_history_note','notes','declarant_name','status']
@@ -443,7 +496,7 @@ async function downloadBlob(url, filename) { try { const res = await fetch(url, 
 function downloadRegistrationPdf(r) { downloadBlob('/api/ppdb-registrations/' + r.id + '/pdf', 'formulir-ppdb-' + (r.registration_number || r.id) + '.pdf') }
 function downloadRecapPdf() { const q = new URLSearchParams(); if (selectedWave.value) q.set('wave_id', String(selectedWave.value)); if (regStatus.value) q.set('status', regStatus.value); if (regJenjang.value) q.set('jenjang', regJenjang.value); if (regSearch.value) q.set('search', regSearch.value); downloadBlob('/api/ppdb-registrations/pdf?' + q, 'rekap-ppdb.pdf') }
 
-function onKey(e) { if (e.key === 'Escape' && detail.value) closeDetail() }
+function onKey(e) { if (e.key === 'Escape' && deleteOpen.value) { closeDelete(); return } if (e.key === 'Escape' && detail.value) closeDetail() }
 onMounted(() => { loadSettings(); loadWaves(); window.addEventListener('keydown', onKey) })
 onUnmounted(() => { window.removeEventListener('keydown', onKey); clearPhoto() })
 
@@ -538,6 +591,8 @@ const ESelect = defineComponent({
 .fbtn-outline:hover { background: color-mix(in srgb, var(--color-primary) 10%, transparent); }
 .fbtn-ghost { background: transparent; color: var(--color-on-surface-variant); border-color: var(--color-outline-variant); }
 .fbtn-ghost:hover { background: var(--color-surface-container-high); color: var(--color-on-surface); }
+.fbtn-danger { background: var(--color-error); color: var(--color-on-error); border-color: var(--color-error); }
+.fbtn-danger:hover { filter: brightness(1.05); }
 .fbtn:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .ppdb-break { overflow-wrap: anywhere; word-break: break-word; }

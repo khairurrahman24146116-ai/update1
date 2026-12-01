@@ -907,15 +907,34 @@ class PPDBRegistrationController extends Controller
     {
         $ppdbRegistration->load(['payment', 'documents']);
 
-        $this->deletePrivateFile($ppdbRegistration->photo_path);
-        $this->deletePrivateFile($ppdbRegistration->payment?->proof_path);
+        $registrationNumber = $ppdbRegistration->registration_number;
+        $name = $ppdbRegistration->name;
+        $status = $ppdbRegistration->status;
+        $paymentStatus = $ppdbRegistration->payment?->status;
 
-        foreach ($ppdbRegistration->documents as $document) {
-            $this->deletePrivateFile($document->file_path);
+        $filePaths = array_values(array_filter([
+            $ppdbRegistration->photo_path,
+            $ppdbRegistration->payment?->proof_path,
+            ...$ppdbRegistration->documents->pluck('file_path')->all(),
+        ]));
+
+        DB::transaction(function () use ($ppdbRegistration): void {
+            $ppdbRegistration->payment?->delete();
+            $ppdbRegistration->documents()->delete();
+            $ppdbRegistration->delete();
+        });
+
+        foreach ($filePaths as $path) {
+            $this->deletePrivateFile($path);
         }
 
-        $ppdbRegistration->delete();
-        ActivityLogger::log('ppdb_registration.delete', $request->user(), PPDBRegistration::class, $ppdbRegistration->id);
+        ActivityLogger::log('ppdb_registration.delete', $request->user(), PPDBRegistration::class, $ppdbRegistration->id, [
+            'registration_number' => $registrationNumber,
+            'name' => $name,
+            'status' => $status,
+            'payment_status' => $paymentStatus,
+            'files_deleted' => \count($filePaths),
+        ], "Menghapus pendaftar {$name} ({$registrationNumber})");
 
         return response()->noContent();
     }

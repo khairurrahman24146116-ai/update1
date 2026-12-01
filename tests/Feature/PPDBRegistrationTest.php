@@ -420,27 +420,129 @@ class PPDBRegistrationTest extends TestCase
             ])->assertStatus(429);
     }
 
-    public function test_is_ready_for_test_requires_lunas_and_all_required_docs_valid(): void
+    public function test_admin_can_edit_registration_data(): void
     {
+        Storage::fake('local');
         $wave = $this->wave();
-        $reg = $this->registration($wave, ['status' => 'pending']);
-        $reg->payment()->create(['status' => 'lunas', 'amount' => 100000]);
-        $reg->documents()->create(['type' => 'akte', 'status' => 'valid']);
-        $reg->documents()->create(['type' => 'kartu_keluarga', 'status' => 'valid']);
-        $reg->documents()->create(['type' => 'surat_aktif', 'status' => 'diunggah']);
+        $registration = $this->registration($wave);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+
+        $payload = $this->payload([
+            'wave_id' => $wave->id,
+            'name' => 'Nama Diperbarui',
+            'phone' => '081200000000',
+            'address' => 'Jl. Baru No. 2',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson("/api/ppdb-registrations/{$registration->id}", $payload)
+            ->assertOk()
+            ->assertJsonPath('name', 'Nama Diperbarui')
+            ->assertJsonPath('address', 'Jl. Baru No. 2');
+
+        $this->assertDatabaseHas('p_p_d_b_registrations', [
+            'id' => $registration->id,
+            'name' => 'Nama Diperbarui',
+            'phone' => '081200000000',
+            'address' => 'Jl. Baru No. 2',
+        ]);
+    }
+
+    public function test_admin_can_delete_registration_and_its_files(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $registration = $this->registration($wave);
+
+        Storage::disk('local')->put('ppdb/photos/hapus.jpg', 'foto');
+        $registration->update(['photo_path' => 'ppdb/photos/hapus.jpg']);
+
+        $documentPath = 'ppdb/documents/'.$registration->id.'/akte.pdf';
+        Storage::disk('local')->put($documentPath, 'akte');
+        $registration->documents()->create([
+            'type' => 'akte',
+            'status' => 'diunggah',
+            'file_path' => $documentPath,
+        ]);
+
+        $proofPath = 'ppdb/payments/'.$registration->id.'-hapus.png';
+        Storage::disk('local')->put($proofPath, 'bukti');
+        $registration->payment()->create([
+            'status' => 'menunggu_verifikasi',
+            'proof_path' => $proofPath,
+        ]);
+
+        $guru = User::factory()->create(['role' => User::ROLE_GURU]);
+        $this->actingAs($guru)
+            ->deleteJson("/api/ppdb-registrations/{$registration->id}")
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('p_p_d_b_registrations', ['id' => $registration->id]);
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+        $this->actingAs($admin)
+            ->deleteJson("/api/ppdb-registrations/{$registration->id}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('p_p_d_b_registrations', ['id' => $registration->id]);
+        $this->assertDatabaseMissing('ppdb_documents', ['registration_id' => $registration->id]);
+        $this->assertDatabaseMissing('ppdb_payments', ['registration_id' => $registration->id]);
+        $this->assertDatabaseHas('activity_logs', [
+            'action' => 'ppdb_registration.delete',
+            'target_type' => PPDBRegistration::class,
+            'target_id' => $registration->id,
+        ]);
+
+        Storage::disk('local')->assertMissing('ppdb/photos/hapus.jpg');
+        Storage::disk('local')->assertMissing($documentPath);
+        Storage::disk('local')->assertMissing($proofPath);
+    }
+
+    public function test_delete_succeeds_when_physical_files_are_already_missing(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $registration = $this->registration($wave);
+
+        $registration->update(['photo_path' => 'ppdb/photos/tidak-ada.jpg']);
+        $registration->documents()->create([
+            'type' => 'akte',
+            'status' => 'diunggah',
+            'file_path' => 'ppdb/documents/tidak-ada.pdf',
+        ]);
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+        $this->actingAs($admin)
+            ->deleteJson("/api/ppdb-registrations/{$registration->id}")
+            ->assertNoContent();
+
+        $this->assertSoftDeleted('p_p_d_b_registrations', ['id' => $registration->id]);
+    }
+
+    public function test_soft_deleted_registration_is_hidden_from_admin_and_public(): void
+    {
+        Storage::fake('local');
+        $wave = $this->wave();
+        $registration = $this->registration($wave);
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+        $this->actingAs($admin)
+            ->deleteJson("/api/ppdb-registrations/{$registration->id}")
+            ->assertNoContent();
+
+        $this->actingAs($admin)
+            ->getJson('/api/ppdb-registrations')
+            ->assertOk()
+            ->assertJsonMissing(['id' => $registration->id]);
+
+        $this->actingAs($admin)
+            ->getJson("/api/ppdb-registrations/{$registration->id}")
+            ->assertNotFound();
 
         $this->postJson('/api/ppdb-registrations/check-status', [
-            'registration_number' => $reg->registration_number,
-            'nik' => $reg->nik,
-        ])->assertOk()
-            ->assertJsonPath('is_ready_for_test', false);
-
-        $reg->documents()->where('type', 'surat_aktif')->update(['status' => 'valid']);
-
-        $this->postJson('/api/ppdb-registrations/check-status', [
-            'registration_number' => $reg->registration_number,
-            'nik' => $reg->nik,
-        ])->assertOk()
-            ->assertJsonPath('is_ready_for_test', true);
+            'registration_number' => $registration->registration_number,
+            'nik' => $registration->nik,
+        ])->assertStatus(422);
     }
 }

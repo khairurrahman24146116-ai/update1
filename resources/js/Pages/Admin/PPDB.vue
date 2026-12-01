@@ -14,6 +14,7 @@
 
     <div v-if="loading" class="py-10 text-center text-on-surface-variant">Memuat data PPDB…</div>
     <p v-else-if="error" class="text-error bg-error-bg border border-error rounded-xl px-3 py-2 text-sm mb-4">{{ error }}</p>
+    <p v-if="notice" class="text-primary bg-surface-container-low border border-primary rounded-xl px-3 py-2 text-sm mb-4">{{ notice }}</p>
 
     <template v-if="stats">
       <div v-if="tab === 'ringkasan'" class="space-y-4">
@@ -104,6 +105,7 @@
               <div class="ppdb-row__actions flex flex-wrap items-center gap-2 sm:gap-1 sm:shrink-0">
                 <button @click="downloadRegistrationPdf(r)" class="ppdb-action-btn">PDF</button>
                 <button @click="openDetail(r)" class="ppdb-action-btn">Detail</button>
+                <button @click="openEdit(r)" class="ppdb-action-btn">Edit</button>
                 <select :value="r.status" @change="e => updateStatus(r, e.target.value)" class="ppdb-status-select"><option value="pending">pending</option><option value="diterima">diterima</option><option value="ditolak">ditolak</option><option value="cadangan">cadangan</option></select>
               </div>
             </div>
@@ -156,7 +158,16 @@
 
     <div v-if="detail" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4" @click.self="detail=null">
       <div class="bg-surface-container-lowest rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-y-auto p-5">
-        <div class="flex items-center justify-between mb-3"><h3 class="font-bold">Detail Pendaftar: {{ detail.name }}</h3><button @click="detail=null" class="text-sm font-bold">Tutup</button></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h3 class="font-bold">Detail Pendaftar: {{ detail.name }}</h3><div class="flex items-center gap-2"><button @click="openEdit(detail)" class="btn btn--sm">Edit</button><button @click="detail=null" class="text-sm font-bold">Tutup</button></div></div>
+        <div v-if="canDeleteRegistration" class="mb-3 border border-error rounded-xl p-3 bg-error-bg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <div class="font-bold text-error">Zona Hapus</div>
+            <div class="text-[11px] text-on-surface-variant">Menghapus pendaftar, pembayaran, dan seluruh berkas yang diunggah.</div>
+          </div>
+          <button @click="openDeleteRegistration(detail)" class="btn btn--sm btn--danger inline-flex items-center justify-center gap-1 self-start sm:self-auto">
+            <span class="material-symbols-outlined text-[18px]">delete</span> Hapus Pendaftar
+          </button>
+        </div>
         <div class="grid md:grid-cols-3 gap-3 text-xs">
           <div class="md:col-span-1">
             <img v-if="photoUrl" :src="photoUrl" class="w-full max-w-[180px] rounded-xl border" alt="Foto" />
@@ -237,6 +248,101 @@
       </div>
     </div>
 
+    <div v-if="editOpen" class="fixed inset-0 bg-black/50 flex items-center justify-center z-[70] p-4" @click.self="editOpen=false">
+      <div class="bg-surface-container-lowest rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto p-5">
+        <div class="flex items-center justify-between mb-3"><h3 class="font-bold">Edit Pendaftar: {{ editForm.name || '-' }}</h3><button @click="editOpen=false" class="text-sm font-bold">Tutup</button></div>
+        <p v-if="editError" class="text-error bg-error-bg border border-error rounded-xl px-3 py-2 text-xs mb-3">{{ editError }}</p>
+        <form @submit.prevent="saveEdit" class="space-y-4 text-xs">
+          <section class="space-y-2">
+            <h4 class="font-bold text-sm">Data Calon Santri</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <label class="block"><span class="font-semibold">Nama lengkap *</span><input v-model="editForm.name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">NIK *</span><input v-model="editForm.nik" class="input" maxlength="16" required /></label>
+              <label class="block"><span class="font-semibold">NISN</span><input v-model="editForm.nisn" class="input" maxlength="10" /></label>
+              <label class="block"><span class="font-semibold">Jalur *</span><select v-model="editForm.jenjang" class="input" required @change="editForm.jenjang === 'salafiyah' && (editForm.gender = 'P')"><option v-for="j in jalurKeys" :key="j.key" :value="j.key">{{ j.label }}</option></select></label>
+              <label class="block"><span class="font-semibold">Gelombang *</span><select v-model="editForm.wave_id" class="input" required><option value="" disabled>Pilih gelombang</option><option v-for="w in stats.by_wave || []" :key="w.id" :value="String(w.id)">{{ w.name }}</option></select></label>
+              <label class="block"><span class="font-semibold">Jenis kelamin *</span><select v-model="editForm.gender" class="input" required :disabled="editForm.jenjang === 'salafiyah'"><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label>
+              <label class="block"><span class="font-semibold">Tempat lahir *</span><input v-model="editForm.birth_place" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Tanggal lahir *</span><input v-model="editForm.birth_date" type="date" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Golongan darah *</span><select v-model="editForm.blood_type" class="input" required><option v-for="b in ['A','B','AB','O','Tidak Diketahui']" :key="b" :value="b">{{ b }}</option></select></label>
+              <label class="block"><span class="font-semibold">No. HP</span><input v-model="editForm.phone" class="input" /></label>
+              <label class="block"><span class="font-semibold">Email</span><input v-model="editForm.email" type="email" class="input" /></label>
+            </div>
+          </section>
+
+          <section class="space-y-2">
+            <h4 class="font-bold text-sm">Alamat & Sekolah Asal</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <label class="block lg:col-span-3"><span class="font-semibold">Alamat *</span><textarea v-model="editForm.address" class="input" rows="2" required></textarea></label>
+              <label class="block"><span class="font-semibold">Desa/Kelurahan *</span><input v-model="editForm.village" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Kecamatan *</span><input v-model="editForm.district" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Kabupaten/Kota *</span><input v-model="editForm.city" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Provinsi *</span><input v-model="editForm.province" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Kode pos</span><input v-model="editForm.postal_code" class="input" /></label>
+              <label class="block"><span class="font-semibold">Sekolah asal *</span><input v-model="editForm.origin_school_name" class="input" required /></label>
+              <label class="block lg:col-span-3"><span class="font-semibold">Alamat sekolah asal</span><textarea v-model="editForm.origin_school_address" class="input" rows="2"></textarea></label>
+            </div>
+          </section>
+
+          <section class="space-y-2">
+            <h4 class="font-bold text-sm">Orang Tua & Pembiaya</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <label class="block"><span class="font-semibold">Nama ayah *</span><input v-model="editForm.father_name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">NIK ayah</span><input v-model="editForm.father_nik" class="input" /></label>
+              <label class="block"><span class="font-semibold">No. KK ayah *</span><input v-model="editForm.father_family_card" class="input" required /></label>
+              <label class="block"><span class="font-semibold">HP ayah</span><input v-model="editForm.father_phone" class="input" /></label>
+              <label class="block"><span class="font-semibold">Nama ibu *</span><input v-model="editForm.mother_name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">NIK ibu</span><input v-model="editForm.mother_nik" class="input" /></label>
+              <label class="block"><span class="font-semibold">No. KK ibu *</span><input v-model="editForm.mother_family_card" class="input" required /></label>
+              <label class="block"><span class="font-semibold">HP ibu</span><input v-model="editForm.mother_phone" class="input" /></label>
+              <label class="block"><span class="font-semibold">Nama pembiaya *</span><input v-model="editForm.financier_name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Hubungan pembiaya *</span><input v-model="editForm.financier_relation" class="input" required /></label>
+            </div>
+          </section>
+
+          <section class="space-y-2">
+            <h4 class="font-bold text-sm">Kontak Darurat & Status</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              <label class="block"><span class="font-semibold">Nama kontak darurat *</span><input v-model="editForm.emergency_name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">HP kontak darurat *</span><input v-model="editForm.emergency_phone" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Hubungan *</span><input v-model="editForm.emergency_relation" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Nama pernyataan *</span><input v-model="editForm.declarant_name" class="input" required /></label>
+              <label class="block"><span class="font-semibold">Status</span><select v-model="editForm.status" class="input"><option value="pending">Pending</option><option value="diterima">Diterima</option><option value="cadangan">Cadangan</option><option value="ditolak">Ditolak</option></select></label>
+              <label class="block lg:col-span-3"><span class="font-semibold">Catatan</span><textarea v-model="editForm.notes" class="input" rows="2"></textarea></label>
+            </div>
+          </section>
+
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-outline-variant">
+            <button type="submit" :disabled="editBusy" class="btn btn--primary">{{ editBusy ? 'Menyimpan…' : 'Simpan Perubahan' }}</button>
+            <button type="button" @click="editOpen=false" class="btn">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div v-if="deleteOpen" class="fixed inset-0 bg-black/60 flex items-center justify-center z-[80] p-4" @click.self="deleteOpen=false">
+      <div class="bg-surface-container-lowest rounded-2xl w-full max-w-lg p-5 space-y-3">
+        <div class="flex items-center gap-2 text-error">
+          <span class="material-symbols-outlined">warning</span>
+          <h3 class="font-bold">Hapus Pendaftar</h3>
+        </div>
+        <p class="text-sm">Hapus pendaftar <b>{{ deleteTarget?.name }}</b> ({{ deleteTarget?.registration_number }})? Semua data dan berkas yang diunggah akan dihapus dan tidak bisa dikembalikan.</p>
+        <p v-if="deleteTarget?.status === 'diterima' || deleteTarget?.payment?.status === 'lunas'" class="text-error bg-error-bg border border-error rounded-xl px-3 py-2 text-xs font-bold">
+          <span v-if="deleteTarget?.status === 'diterima'">Pendaftar ini sudah DITERIMA.</span>
+          <span v-if="deleteTarget?.payment?.status === 'lunas'"> Pembayaran pendaftar ini sudah LUNAS.</span>
+          Pastikan Anda benar-benar ingin menghapusnya.
+        </p>
+        <label class="block text-xs font-semibold">Ketik nomor pendaftaran <b>{{ deleteTarget?.registration_number }}</b> untuk konfirmasi
+          <input v-model="deleteConfirmText" class="input mt-1" :placeholder="deleteTarget?.registration_number || ''" autocomplete="off" />
+        </label>
+        <p v-if="deleteError" class="text-error text-xs">{{ deleteError }}</p>
+        <div class="flex flex-wrap gap-2 justify-end pt-1">
+          <button type="button" class="btn" :disabled="deleteBusy" @click="deleteOpen=false">Batal</button>
+          <button type="button" class="btn btn--danger" :disabled="deleteBusy || !deleteTarget?.registration_number || deleteConfirmText.trim() !== (deleteTarget?.registration_number || '')" @click="confirmDeleteRegistration">{{ deleteBusy ? 'Menghapus…' : 'Ya, Hapus' }}</button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="filePreview" class="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] p-4" @click.self="closeFilePreview">
       <div class="bg-surface-container-lowest rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4">
         <div class="flex items-center justify-between gap-2 mb-3">
@@ -255,7 +361,7 @@ import { computed, onMounted, ref } from 'vue'
 import AppShell from '../../Components/AppShell.vue'
 import { useAuth } from '../../composables/useAuth.js'
 
-const { token } = useAuth()
+const { token, can } = useAuth()
 const auth = () => token.value ? { Authorization: `Bearer ${token.value}`, Accept: 'application/json' } : { Accept: 'application/json' }
 
 const tabs = [
@@ -294,6 +400,20 @@ const selectedIds = ref([])
 const zipBusy = ref(false)
 const zipLimit = 100
 const filePreview = ref(null)
+const notice = ref('')
+let noticeTimer = null
+const deleteOpen = ref(false)
+const deleteBusy = ref(false)
+const deleteTarget = ref(null)
+const deleteConfirmText = ref('')
+const deleteError = ref('')
+const canDeleteRegistration = computed(() => can('ppdb.registrations.delete'))
+const editOpen = ref(false)
+const editBusy = ref(false)
+const editError = ref('')
+const editForm = ref({})
+const editTargetId = ref(null)
+const EDIT_FIELDS = ['name', 'nik', 'nisn', 'gender', 'birth_place', 'birth_date', 'blood_type', 'jenjang', 'wave_id', 'phone', 'email', 'address', 'village', 'district', 'city', 'province', 'postal_code', 'origin_school_name', 'origin_school_address', 'father_name', 'father_nik', 'father_family_card', 'father_phone', 'mother_name', 'mother_nik', 'mother_family_card', 'mother_phone', 'financier_name', 'financier_relation', 'emergency_name', 'emergency_phone', 'emergency_relation', 'status', 'declarant_name', 'notes']
 const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selectedIds.value.includes(r.id)))
 
 const filters = ref({ wave_id: '', jenjang: '', status: '', search: '', date_from: '', date_to: '' })
@@ -379,6 +499,79 @@ async function updateStatus(r, status) {
   const res = await fetch('/api/ppdb-registrations/' + r.id, { method: 'PUT', headers: { 'Content-Type': 'application/json', ...auth() }, body: JSON.stringify({ status }) })
   if (!res.ok) { const j = await res.json().catch(()=>({})); alert(j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal update status')); return }
   await Promise.all([loadStats(), loadRows(filters.value), loadToday(), loadHistory(), loadPayments()]); if (detail.value?.id === r.id) await openDetail(r)
+}
+const dateInput = (value) => value ? String(value).slice(0, 10) : ''
+async function openEdit(r) {
+  editError.value = ''
+  const res = await fetch('/api/ppdb-registrations/' + r.id, { headers: auth() })
+  if (!res.ok) { alert('Gagal memuat detail pendaftar.'); return }
+  const d = await res.json()
+  const form = {}
+  EDIT_FIELDS.forEach((key) => { form[key] = d[key] ?? '' })
+  form.birth_date = dateInput(d.birth_date)
+  form.wave_id = d.wave_id ? String(d.wave_id) : ''
+  form.status = d.status || 'pending'
+  editForm.value = form
+  editTargetId.value = d.id
+  editOpen.value = true
+}
+async function saveEdit() {
+  if (!editTargetId.value) return
+  editBusy.value = true
+  editError.value = ''
+  const payload = { ...editForm.value }
+  if (payload.wave_id !== '') payload.wave_id = Number(payload.wave_id)
+  if (payload.jenjang === 'salafiyah') payload.gender = 'P'
+  try {
+    const res = await fetch('/api/ppdb-registrations/' + editTargetId.value, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', ...auth() },
+      body: JSON.stringify(payload),
+    })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) { editError.value = j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal menyimpan perubahan'); return }
+    editOpen.value = false
+    if (detail.value?.id === j.id) detail.value = j
+    await Promise.all([loadStats(), loadRows(filters.value), loadToday(), loadHistory(), loadPayments()])
+  } finally {
+    editBusy.value = false
+  }
+}
+function openDeleteRegistration(r) {
+  deleteTarget.value = r
+  deleteConfirmText.value = ''
+  deleteError.value = ''
+  deleteOpen.value = true
+}
+function showNotice(message) {
+  notice.value = message
+  if (noticeTimer) clearTimeout(noticeTimer)
+  noticeTimer = setTimeout(() => { notice.value = '' }, 5000)
+}
+async function confirmDeleteRegistration() {
+  if (!deleteTarget.value) return
+  if (!deleteTarget.value.registration_number || deleteConfirmText.value.trim() !== deleteTarget.value.registration_number) return
+  const target = deleteTarget.value
+  deleteBusy.value = true
+  deleteError.value = ''
+  try {
+    const res = await fetch('/api/ppdb-registrations/' + target.id, { method: 'DELETE', headers: auth() })
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}))
+      deleteError.value = j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal menghapus pendaftar')
+      return
+    }
+    deleteOpen.value = false
+    deleteTarget.value = null
+    selectedIds.value = selectedIds.value.filter((id) => id !== target.id)
+    if (detail.value?.id === target.id) detail.value = null
+    if (editTargetId.value === target.id) editOpen.value = false
+    tab.value = 'pendaftar'
+    showNotice('Pendaftar berhasil dihapus')
+    await Promise.all([loadStats(), loadRows(filters.value), loadToday(), loadHistory(), loadPayments()])
+  } finally {
+    deleteBusy.value = false
+  }
 }
 function waPhone(phone) { const p = String(phone || '').replace(/[^0-9]/g, ''); return p.startsWith('0') ? '62' + p.slice(1) : p }
 function waLink(r) {
@@ -534,6 +727,8 @@ onMounted(loadAll)
 .btn { min-height: 44px; padding: 8px 12px; border: 1px solid var(--color-outline-variant); border-radius: 10px; background: var(--color-surface-container-lowest); color: var(--color-on-surface); font-size: 12px; font-weight: 700; }
 .btn--sm { min-height: 40px; padding: 6px 10px; font-size: 11px; }
 .btn--primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.btn--danger { background: var(--color-error); color: var(--color-on-error); border-color: var(--color-error); }
+.btn:disabled, .btn--danger:disabled { opacity: .55; cursor: not-allowed; }
 .ppdb-row__text { min-width: 0; flex: 1 1 0%; }
 .ppdb-row__name { overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
 .ppdb-row__meta { overflow-wrap: anywhere; word-break: break-word; line-height: 1.45; color: var(--color-on-surface-variant); }
