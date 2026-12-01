@@ -495,6 +495,37 @@ class PPDBRegistrationTest extends TestCase
         ]);
     }
 
+    public function test_registration_number_can_be_reused_after_previous_registration_deleted(): void
+    {
+        $wave = $this->wave();
+        $deleted = $this->registration($wave, ['registration_number' => 'PPDB-2026-001-0001']);
+        $other = $this->registration($wave, [
+            'registration_number' => 'PPDB-2026-001-0002',
+            'nik' => '1101010101010102',
+            'name' => 'Santri Kedua',
+        ]);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN_UTAMA]);
+
+        $this->actingAs($admin)
+            ->deleteJson("/api/ppdb-registrations/{$deleted->id}")
+            ->assertNoContent();
+
+        $this->actingAs($admin)
+            ->putJson("/api/ppdb-registrations/{$other->id}", $this->payload([
+                'wave_id' => $wave->id,
+                'nik' => '1101010101010102',
+                'registration_number' => 'PPDB-2026-001-0001',
+            ]))
+            ->assertOk()
+            ->assertJsonPath('registration_number', 'PPDB-2026-001-0001');
+
+        $this->assertSoftDeleted($deleted);
+        $this->assertDatabaseHas('p_p_d_b_registrations', [
+            'id' => $other->id,
+            'registration_number' => 'PPDB-2026-001-0001',
+        ]);
+    }
+
     public function test_admin_can_delete_registration_and_its_files(): void
     {
         Storage::fake('local');

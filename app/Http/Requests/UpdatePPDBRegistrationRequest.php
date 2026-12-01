@@ -57,7 +57,9 @@ class UpdatePPDBRegistrationRequest extends FormRequest
                 'string',
                 'max:40',
                 'regex:/^[A-Za-z0-9._-]+$/',
-                Rule::unique('p_p_d_b_registrations', 'registration_number')->ignore($currentId),
+                Rule::unique('p_p_d_b_registrations', 'registration_number')
+                    ->ignore($currentId)
+                    ->whereNull('deleted_at'),
             ],
             'wave_id' => ['required', 'integer', 'exists:p_p_d_b_waves,id'],
             'jenjang' => ['required', Rule::in(array_keys(PPDBRegistration::JENJANG_LABELS))],
