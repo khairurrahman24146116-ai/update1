@@ -120,6 +120,8 @@ class ActivityLogCatalog
         'ppdb_registration.photo_upload' => 'Mengunggah foto pendaftar PPDB',
         'ppdb_registration.pdf' => 'Mencetak formulir pendaftar PPDB',
         'ppdb_registration.pdf_recap' => 'Mencetak rekap pendaftar PPDB',
+        'ppdb_registration.zip_download' => 'Mengunduh ZIP berkas pendaftar PPDB',
+        'ppdb_registration.zip_download_bulk' => 'Mengunduh ZIP berkas pendaftar PPDB (massal)',
 
         'news.create' => 'Menambah berita',
         'news.update' => 'Mengubah berita',

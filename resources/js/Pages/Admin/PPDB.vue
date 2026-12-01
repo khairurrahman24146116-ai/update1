@@ -72,6 +72,17 @@
             <button @click="resetFilters" class="btn btn--sm">Reset</button>
             <button @click="downloadRecapPdf" class="btn btn--sm">Rekap PDF</button>
           </div>
+          <div class="flex flex-wrap items-center gap-2 border-t border-outline-variant pt-3">
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" :checked="allSelected" :disabled="!rows.length" @change="toggleSelectAll" />
+              Pilih semua ({{ rows.length }})
+            </label>
+            <button @click="downloadSelectedZip" :disabled="zipBusy || !selectedIds.length" class="btn btn--sm btn--primary">
+              {{ zipBusy ? 'Menyiapkan…' : `Unduh ZIP Terpilih (${selectedIds.length})` }}
+            </button>
+            <button @click="downloadFilteredZip" :disabled="zipBusy" class="btn btn--sm">Unduh Semua Hasil Filter</button>
+            <span class="text-[11px] text-on-surface-variant">Maks. {{ zipLimit }} pendaftar per ZIP</span>
+          </div>
         </div>
         <div class="bg-surface-container-low border border-outline-variant rounded-2xl p-4">
           <div class="flex items-center justify-between gap-2 mb-3"><h3 class="font-bold text-sm">Daftar Pendaftar <span class="text-on-surface-variant font-normal">({{ rows.length }} ditampilkan)</span></h3></div>
@@ -79,10 +90,15 @@
           <div v-else class="space-y-1">
             <div v-for="r in rows" :key="r.id" class="ppdb-row p-3 sm:p-2 bg-surface-container-lowest border border-outline-variant rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
               <div class="ppdb-row__text min-w-0 flex-1">
-                <div class="ppdb-row__name font-bold text-sm sm:text-xs">{{ r.name }} <span class="text-on-surface-variant font-medium">({{ r.nisn || '-' }})</span></div>
-                <div class="ppdb-row__meta text-xs text-on-surface-variant mt-1">
-                  <span class="ppdb-row__reg">{{ r.registration_number || ('#'+r.id) }}</span>
-                  <span aria-hidden="true"> ? </span>{{ fmtDate(r.created_at) }} ? {{ jenjangLabel(r.jenjang) }} ? {{ r.gender || '-' }} ? {{ statusLabel(r.status) }}
+                <div class="flex items-start gap-2">
+                  <input v-model="selectedIds" type="checkbox" :value="r.id" class="mt-0.5 shrink-0" aria-label="Pilih pendaftar" />
+                  <div class="min-w-0">
+                    <div class="ppdb-row__name font-bold text-sm sm:text-xs">{{ r.name }} <span class="text-on-surface-variant font-medium">({{ r.nisn || '-' }})</span></div>
+                    <div class="ppdb-row__meta text-xs text-on-surface-variant mt-1">
+                      <span class="ppdb-row__reg">{{ r.registration_number || ('#'+r.id) }}</span>
+                      <span aria-hidden="true"> ? </span>{{ fmtDate(r.created_at) }} ? {{ jenjangLabel(r.jenjang) }} ? {{ r.gender || '-' }} ? {{ statusLabel(r.status) }}
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="ppdb-row__actions flex flex-wrap items-center gap-2 sm:gap-1 sm:shrink-0">
@@ -179,19 +195,56 @@
               </div>
             </div>
             <div class="col-span-2 border-t border-outline-variant pt-2 space-y-2">
-              <div class="font-bold">Berkas</div>
-              <div v-for="d in (detail.documents || [])" :key="d.type" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border border-outline-variant rounded-lg p-2">
-                <div><div class="font-semibold">{{ d.label }}</div><div class="text-on-surface-variant">{{ d.status_label }} <span v-if="d.note">- {{ d.note }}</span></div></div>
-                <div class="flex flex-wrap gap-1">
-                  <button v-if="d.has_file" @click="downloadDoc(d.type)" class="btn btn--sm">File</button>
-                  <button v-if="d.has_file" @click="verifyDoc(d.type,'valid')" class="btn btn--sm btn--primary">Valid</button>
-                  <button v-if="d.has_file" @click="verifyDoc(d.type,'ditolak')" class="btn btn--sm">Tolak</button>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-bold">Berkas Diunggah</div>
+                <button @click="downloadRegistrationZip" :disabled="zipBusy" class="btn btn--sm btn--primary">
+                  {{ zipBusy ? 'Menyiapkan…' : 'Unduh Semua Berkas (ZIP)' }}
+                </button>
+              </div>
+              <div v-if="(detail.files || []).length" class="space-y-2">
+                <div v-for="f in detail.files" :key="f.key" class="border border-outline-variant rounded-lg p-2">
+                  <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="font-semibold">{{ f.label }}</div>
+                      <div class="text-on-surface-variant break-words text-xs">{{ f.original_name || (f.exists ? f.file_name : '—') }}</div>
+                      <div class="text-[11px] text-on-surface-variant mt-0.5">
+                        <span>{{ f.size ? formatBytes(f.size) : '—' }}</span>
+                        <span> • {{ f.uploaded_at ? fmtDateTime(f.uploaded_at) : '—' }}</span>
+                        <span v-if="f.status_label"> • {{ f.status_label }}</span>
+                        <span v-if="!f.exists && f.missing_reason" class="text-error"> • {{ f.missing_reason }}</span>
+                      </div>
+                      <div v-if="f.note" class="text-[11px] text-error mt-0.5">Catatan: {{ f.note }}</div>
+                    </div>
+                    <div class="flex flex-wrap gap-1 sm:shrink-0">
+                      <template v-if="f.exists">
+                        <button @click="previewFile(f)" class="btn btn--sm">Lihat</button>
+                        <button @click="downloadFile(f)" class="btn btn--sm">Unduh</button>
+                        <template v-if="f.kind === 'document'">
+                          <button @click="verifyDoc(f.type, 'valid')" class="btn btn--sm btn--primary">Valid</button>
+                          <button @click="verifyDoc(f.type, 'ditolak')" class="btn btn--sm">Tolak</button>
+                        </template>
+                      </template>
+                      <span v-else class="text-xs text-on-surface-variant font-semibold self-center">Belum diunggah</span>
+                    </div>
+                  </div>
                 </div>
               </div>
+              <div v-else class="text-sm text-on-surface-variant">Belum ada berkas.</div>
             </div>
             <div class="col-span-2 pt-1"><button @click="downloadRegistrationPdf(detail)" class="btn btn--sm btn--primary">Download PDF Formulir</button></div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div v-if="filePreview" class="fixed inset-0 bg-black/70 flex items-center justify-center z-[60] p-4" @click.self="closeFilePreview">
+      <div class="bg-surface-container-lowest rounded-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-sm">{{ filePreview.name }}</h3>
+          <button @click="closeFilePreview" class="text-sm font-bold">Tutup</button>
+        </div>
+        <img v-if="filePreview.type === 'image'" :src="filePreview.url" :alt="filePreview.name" class="w-full h-auto rounded-xl border border-outline-variant" />
+        <p v-else class="text-sm text-on-surface-variant">Berkas dibuka di tab baru.</p>
       </div>
     </div>
   </AppShell>
@@ -237,6 +290,12 @@ const payRows = ref([])
 const paySettings = ref({ bank_accounts: [], payment_amount: 0, payment_deadline_days: 7, offline_enabled: false })
 const paymentAction = ref({ method: 'tunai', amount: '', paid_at: new Date().toISOString().slice(0,10), note: '' })
 
+const selectedIds = ref([])
+const zipBusy = ref(false)
+const zipLimit = 100
+const filePreview = ref(null)
+const allSelected = computed(() => rows.value.length > 0 && rows.value.every((r) => selectedIds.value.includes(r.id)))
+
 const filters = ref({ wave_id: '', jenjang: '', status: '', search: '', date_from: '', date_to: '' })
 
 const jenjangLabel = (v) => jalurKeys.find((j) => j.key === v)?.label || v || '—'
@@ -258,6 +317,7 @@ async function loadRows(params = {}) {
   if (!r.ok) throw new Error('Gagal memuat pendaftar')
   const j = await r.json()
   rows.value = j.data ?? j
+  selectedIds.value = []
 }
 async function loadToday() {
   const today = new Date().toISOString().slice(0, 10)
@@ -345,20 +405,97 @@ async function verifyDoc(type, status) {
 }
 function downloadDoc(type) { if (!detail.value) return; downloadBlob(`/api/ppdb-registrations/${detail.value.id}/documents/${type}/file`, `${type}.bin`) }
 function downloadProof() { if (!detail.value) return; downloadBlob(`/api/ppdb-registrations/${detail.value.id}/payment/proof`, 'bukti-bayar') }
-async function downloadBlob(path, fallbackName) {
-  const r = await fetch(path, { headers: auth() })
-  if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.message || j.report || 'Gagal mengunduh PDF'); return }
-  const blob = await r.blob()
+function formatBytes(value) {
+  const size = Number(value)
+  if (!Number.isFinite(size)) return '—'
+  if (size < 1024) return `${size} B`
+  const units = ['KB', 'MB', 'GB']
+  let result = size / 1024
+  let index = 0
+  while (result >= 1024 && index < units.length - 1) { result /= 1024; index++ }
+  return `${result.toFixed(result >= 10 ? 0 : 1)} ${units[index]}`
+}
+function filenameFromResponse(response) {
+  const disposition = response.headers.get('content-disposition') || ''
+  const match = disposition.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+  return match?.[1] ? decodeURIComponent(match[1]) : ''
+}
+function saveBlob(blob, filename) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
-  const disposition = r.headers.get('content-disposition') || ''
-  const match = disposition.match(/filename="?([^";]+)"?/i)
   a.href = url
-  a.download = match?.[1] || fallbackName
+  a.download = filename || 'berkas'
   document.body.appendChild(a)
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+async function downloadBlob(path, fallbackName) {
+  const r = await fetch(path, { headers: auth() })
+  if (!r.ok) { const j = await r.json().catch(() => ({})); alert(j.message || j.report || 'Gagal mengunduh berkas'); return }
+  saveBlob(await r.blob(), filenameFromResponse(r) || fallbackName)
+}
+function fileUrl(file, download = false) {
+  if (!detail.value) return ''
+  const base = `/api/ppdb-registrations/${detail.value.id}`
+  let url = ''
+  if (file.kind === 'photo') url = `${base}/files/photo`
+  else if (file.kind === 'payment') url = `${base}/files/payment`
+  else url = `${base}/files/documents/${file.type}`
+  return download ? `${url}?download=1` : url
+}
+async function previewFile(file) {
+  const r = await fetch(fileUrl(file), { headers: auth() })
+  if (!r.ok) { alert('Gagal membuka berkas.'); return }
+  const blob = await r.blob()
+  const url = URL.createObjectURL(blob)
+  if ((blob.type || file.mime || '').startsWith('image/')) {
+    closeFilePreview()
+    filePreview.value = { name: file.label, type: 'image', url }
+  } else {
+    window.open(url, '_blank', 'noopener')
+    setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  }
+}
+function closeFilePreview() {
+  if (filePreview.value?.url) URL.revokeObjectURL(filePreview.value.url)
+  filePreview.value = null
+}
+function downloadFile(file) { downloadBlob(fileUrl(file, true), file.file_name) }
+function downloadRegistrationZip() {
+  if (!detail.value) return
+  downloadBlob(`/api/ppdb-registrations/${detail.value.id}/zip`, 'berkas-pendaftar.zip')
+}
+function toggleSelectAll(event) {
+  selectedIds.value = event.target.checked ? rows.value.map((r) => r.id) : []
+}
+async function downloadSelectedZip() {
+  if (!selectedIds.value.length) return
+  await downloadZipBlob({ ids: selectedIds.value })
+}
+async function downloadFilteredZip() {
+  const payload = {}
+  Object.entries(filters.value).forEach(([key, value]) => { if (value) payload[key] = value })
+  await downloadZipBlob(payload)
+}
+async function downloadZipBlob(payload) {
+  zipBusy.value = true
+  try {
+    const r = await fetch('/api/ppdb-registrations/zip', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...auth() },
+      body: JSON.stringify(payload),
+    })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      const message = j.errors ? Object.values(j.errors).flat()[0] : (j.message || 'Gagal mengunduh ZIP')
+      alert(message)
+      return
+    }
+    saveBlob(await r.blob(), filenameFromResponse(r) || 'ppdb-berkas.zip')
+  } finally {
+    zipBusy.value = false
+  }
 }
 function downloadRegistrationPdf(r) { downloadBlob('/api/ppdb-registrations/' + r.id + '/pdf', 'formulir-ppdb.pdf') }
 function downloadRecapPdf() {

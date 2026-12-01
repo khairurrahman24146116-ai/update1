@@ -17,7 +17,9 @@ use App\Http\Controllers\Api\NewsCategoryController;
 use App\Http\Controllers\Api\NewsController;
 use App\Http\Controllers\Api\OrganizationMemberController;
 use App\Http\Controllers\Api\PermissionController;
+use App\Http\Controllers\Api\PPDBArchiveController;
 use App\Http\Controllers\Api\PPDBDocumentController;
+use App\Http\Controllers\Api\PPDBFileController;
 use App\Http\Controllers\Api\PPDBPaymentController;
 use App\Http\Controllers\Api\PPDBRegistrationController;
 use App\Http\Controllers\Api\PPDBSettingController;
@@ -320,6 +322,18 @@ Route::middleware(['auth:sanctum', 'active', 'role.assigned'])->group(function (
         ->middleware('permission:ppdb.registrations.update');
     Route::get('/ppdb-registrations/{ppdbRegistration}/documents/{type}/file', [PPDBDocumentController::class, 'download'])
         ->middleware('permission:ppdb.registrations.view');
+
+    Route::get('/ppdb-registrations/{ppdbRegistration}/files/photo', [PPDBFileController::class, 'photo'])
+        ->middleware('permission:ppdb.registrations.view');
+    Route::get('/ppdb-registrations/{ppdbRegistration}/files/payment', [PPDBFileController::class, 'payment'])
+        ->middleware('permission:ppdb.registrations.view');
+    Route::get('/ppdb-registrations/{ppdbRegistration}/files/documents/{type}', [PPDBFileController::class, 'document'])
+        ->middleware('permission:ppdb.registrations.view');
+
+    Route::get('/ppdb-registrations/{ppdbRegistration}/zip', [PPDBArchiveController::class, 'download'])
+        ->middleware('permission:ppdb.registrations.export');
+    Route::post('/ppdb-registrations/zip', [PPDBArchiveController::class, 'bulk'])
+        ->middleware('permission:ppdb.registrations.export');
 
     Route::apiResource('ppdb-registrations', PPDBRegistrationController::class)
         ->only(['index', 'show', 'update', 'destroy'])

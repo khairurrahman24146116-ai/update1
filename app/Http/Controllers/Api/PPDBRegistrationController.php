@@ -14,6 +14,7 @@ use App\Models\PPDBRegistration;
 use App\Models\PPDBSetting;
 use App\Models\PPDBWave;
 use App\Services\ActivityLogger;
+use App\Services\PPDBArchiveService;
 use App\Services\PPDBDuplicateChecker;
 use App\Services\PPDBReadinessService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -32,6 +33,7 @@ class PPDBRegistrationController extends Controller
     public function __construct(
         private readonly PPDBDuplicateChecker $duplicates,
         private readonly PPDBReadinessService $readiness,
+        private readonly PPDBArchiveService $archives,
     ) {}
 
     public function publicStore(StorePPDBRegistrationRequest $request)
@@ -219,6 +221,9 @@ class PPDBRegistrationController extends Controller
             'paid_at' => $payment?->paid_at?->toDateString(),
             'verified_at' => $payment?->verified_at?->toIso8601String(),
             'has_proof' => (bool) $payment?->proof_path,
+            'proof_original_name' => $payment?->proof_original_name,
+            'proof_size' => $payment?->proof_size,
+            'proof_mime_type' => $payment?->proof_mime_type,
             'proof_uploaded_at' => $payment?->proof_uploaded_at?->toIso8601String(),
             'deadline_at' => $deadline?->toIso8601String(),
             'is_expired' => $status !== 'lunas' && $deadline !== null && now()->gt($deadline),
@@ -256,6 +261,8 @@ class PPDBRegistrationController extends Controller
                     'status_label' => $document?->statusLabel() ?? PPDBDocument::STATUS_LABELS['belum'],
                     'note' => $document?->note,
                     'original_name' => $document?->original_name,
+                    'mime_type' => $document?->mime_type,
+                    'file_size' => $document?->file_size,
                     'uploaded_at' => $document?->uploaded_at?->toIso8601String(),
                     'verified_at' => $document?->verified_at?->toIso8601String(),
                     'has_file' => (bool) $document?->file_path,
@@ -514,6 +521,7 @@ class PPDBRegistrationController extends Controller
         $ppdbRegistration->unsetRelation('documents');
         $ppdbRegistration->setAttribute('payment', $this->paymentSummary($ppdbRegistration));
         $ppdbRegistration->setAttribute('documents', $this->documentSummary($ppdbRegistration));
+        $ppdbRegistration->setAttribute('files', $this->fileSummary($ppdbRegistration));
 
         return $this->withLastEdit($ppdbRegistration);
     }
@@ -848,8 +856,21 @@ class PPDBRegistrationController extends Controller
         $registration->unsetRelation('documents');
         $registration->setAttribute('payment', $this->paymentSummary($registration));
         $registration->setAttribute('documents', $this->documentSummary($registration));
+        $registration->setAttribute('files', $this->fileSummary($registration));
 
         return $this->withLastEdit($registration);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function fileSummary(PPDBRegistration $registration): array
+    {
+        return array_values(array_map(function (array $file): array {
+            unset($file['disk'], $file['path']);
+
+            return $file;
+        }, $this->archives->files($registration)));
     }
 
     private function withLastEdit(PPDBRegistration $registration): PPDBRegistration
