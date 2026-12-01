@@ -17,6 +17,11 @@ class PPDBRegistration extends Model
     protected $table = 'p_p_d_b_registrations';
 
     /**
+     * @var list<string>
+     */
+    protected $hidden = ['registration_number_active'];
+
+    /**
      * @var array<string, string>
      */
     public const JENJANG_LABELS = [
